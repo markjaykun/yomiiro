@@ -12,7 +12,9 @@ Yomiiro stores your library in the extension's local IndexedDB. It requires no a
 
 ## Control access
 
-The toolbar uses `activeTab` to inspect the current tab on request, `scripting` for authorized reading and `sidePanel` for the reading panel. No site access is required at installation. A saved HTTPS host grant covers all ports. The broader all-HTTPS option is separate. Embedded reading requires both sites. Local HTML needs a file grant and Chrome's file access switch. Opening a saved PDF uses a picker. Incognito is disabled.
+The toolbar uses `activeTab` to inspect the current tab on request, `scripting` for authorized reading and `sidePanel` for the reading panel. No site access is required at installation. A saved HTTPS host grant covers all ports. The broader all-HTTPS option is separate. Embedded reading requires both sites. Local HTML needs a file grant and Chrome's file access switch. Incognito is disabled.
+
+Choose or drop a saved PDF, or explicitly reopen one from a local PDF tab when file access is already granted. Yomiiro does not download web PDFs or save local file paths.
 
 Pause, exclude a site or revoke grants from the toolbar. These controls affect page access. They leave saved records intact.
 

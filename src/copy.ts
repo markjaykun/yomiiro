@@ -21,6 +21,19 @@ export const copy = {
     ja:'このページではハイライトできません。代わりにライブラリで文書メモを追加できます。',
   },
   openAPdf: { en:'Open a PDF', ja:'PDF を開く' },
+  reopenPdf: { en:'Reopen in Yomiiro', ja:'読み色で開き直す' },
+  reopenLocalPdf: {
+    en:'Reopen this local PDF in Yomiiro to highlight it.',
+    ja:'ハイライトするには、このローカル PDF を読み色で開き直してください。',
+  },
+  reopenWebPdf: {
+    en:'Reopen this PDF in Yomiiro to highlight it. Use a downloaded copy.',
+    ja:'ハイライトするには、ダウンロードした PDF を読み色で開き直してください。',
+  },
+  reopenLocalPdfWithPicker: {
+    en:'Reopen this PDF in Yomiiro to highlight it. Choose or drop the saved file.',
+    ja:'ハイライトするには、保存済みの PDF を選択するかドロップして、読み色で開き直してください。',
+  },
   localRecovery: { en:'Local recovery', ja:'ローカル復元' },
   excludeThisSite: { en:'Exclude this site', ja:'このサイトを除外' },
   checkThisTabOnce: { en:'Check this tab once', ja:'このタブを一度だけ確認' },
@@ -380,8 +393,18 @@ export const copy = {
   instructions: { en:'Instructions', ja:'指示' },
   saveTemplate: { en:'Save template', ja:'テンプレートを保存' },
   // pdf/view
-  readALocalPdf: { en:'Read a local PDF', ja:'ローカル PDF を読む' },
+  pdfPageViewer: { en:'PDF page viewer', ja:'PDF ページビューアー' },
   chooseAPdf: { en:'Choose a PDF', ja:'PDF を選択' },
+  dropPdfHint: { en:'Or drop a saved PDF here.', ja:'または、保存済みの PDF をここにドロップしてください。' },
+  chooseDownloadedPdf: {
+    en:'Choose or drop the downloaded copy. Yomiiro won’t download it.',
+    ja:'ダウンロードした PDF を選択するか、ここにドロップしてください。読み色はダウンロードしません。',
+  },
+  dropOnePdf: { en:'Drop one PDF at a time.', ja:'PDF は一度に 1 ファイルだけドロップしてください。' },
+  couldntReopenPdf: {
+    en:'Couldn’t reopen the local PDF. Choose or drop the saved file.',
+    ja:'ローカル PDF を開き直せませんでした。保存済みのファイルを選択するかドロップしてください。',
+  },
   syntheticPdfsOnlyChooseA: {
     en:'Synthetic PDFs only · Choose a saved file up to 8 MiB and 100 pages. Check extracted text against the image.',
     ja:'テスト用 PDF 専用 · 保存済みファイルを選択してください（8 MiB、100ページまで）。抽出した文章を画像と照合してください。',
@@ -396,6 +419,14 @@ export const copy = {
   previousPage: { en:'Previous page', ja:'前のページ' },
   nextPage: { en:'Next page', ja:'次のページ' },
   pagePosition: { en:'Page {current} of {total}', ja:'{total} ページ中 {current} ページ' },
+  goToPage: { en:'Go to page', ja:'ページ番号を入力' },
+  enterPdfPage: { en:'Enter a page from 1 to {total}.', ja:'1 から {total} までのページ番号を入力してください。' },
+  pdfZoom: { en:'Page zoom', ja:'ページの拡大率' },
+  zoomOut: { en:'Zoom out', ja:'縮小' },
+  zoomIn: { en:'Zoom in', ja:'拡大' },
+  fitWidth: { en:'Fit width', ja:'幅に合わせる' },
+  pdfZoomPosition: { en:'Zoom: {percent}% of fit width', ja:'拡大率：幅に合わせた表示の {percent}%' },
+  passagesAndNotes: { en:'Passages and notes', ja:'ハイライトとメモ' },
   thisPageHasNoSelectable: { en:'This page has no selectable text. OCR isn’t available.', ja:'このページには選択できるテキストがありません。OCR には対応していません。' },
   couldntOpenThisPdfCheck: {
     en:'Couldn’t open this PDF. Check file size, page count or encryption.',

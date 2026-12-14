@@ -33,7 +33,9 @@ await exercise(async ({page,root,context}) => {
     assert.equal(await persisted(),i+1)
     assert.equal(await page.evaluate(() => CSS.highlights.size),1)
     if (!i) {
-      await highlightCardSpacing(page)
+      await highlightCardSpacing(page,'.highlight-card',async width => {
+        if (width === 320) await page.locator('#passage-rail:not([open]) > summary').click()
+      })
       await page.locator('article button[id^=note-]').click()
       await page.locator('article textarea').first().fill('Question?')
       await page.locator('article button[id^=save-note-]').click()

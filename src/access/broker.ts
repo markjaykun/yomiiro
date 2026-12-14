@@ -7,8 +7,39 @@ import { library, libraryRequest } from './library'
 import { forget, missing, updates } from '../reading/session'
 import { Sessions } from './session'
 import { setSingleKey, singleKey } from './preferences'
+import { hasFileAccess, localPdfUrl } from '../pdf/reopen'
 
 const root = chrome.runtime.getURL('').slice(0, -1)
+const pdfOpen = z.strictObject({op:z.literal('reopenLocalPdf'),tab:z.int().nonnegative(),url:z.string().max(65536)})
+const pdfTake = z.strictObject({op:z.literal('takeLocalPdf'),id:z.uuid()})
+const pendingPdfs = new Map<string,{source:number,url:string,target:number}>()
+
+function isLocalPdfSource(tab:chrome.tabs.Tab, url:string) {
+  return !tab.incognito && tab.url === url && (!tab.pendingUrl || tab.pendingUrl === url)
+}
+
+async function reopenPdf({ tab, url }:z.infer<typeof pdfOpen>) {
+  if (!localPdfUrl(url) || !await hasFileAccess()) return false
+  const [active] = await chrome.tabs.query({active:true,currentWindow:true})
+  if (active?.id !== tab || !isLocalPdfSource(active,url)) return false
+  const id = crypto.randomUUID()
+  const reader = await chrome.tabs.create({url:root+'/pdf.html#local='+id,openerTabId:tab})
+  if (reader.id == null) return false
+  pendingPdfs.set(id,{source:tab,url,target:reader.id})
+  setTimeout(() => pendingPdfs.delete(id),30000)
+  return true
+}
+
+async function takePdf(id:string, sender:chrome.runtime.MessageSender) {
+  const ticket = pendingPdfs.get(id)
+  if (!ticket || ticket.target !== sender.tab?.id) return false
+  pendingPdfs.delete(id)
+  if (!await hasFileAccess()) return false
+  const [source,target] = await Promise.all([chrome.tabs.get(ticket.source),chrome.tabs.get(ticket.target)])
+  if (target.url !== sender.url || target.pendingUrl || !isLocalPdfSource(source,ticket.url)) return false
+  return localPdfUrl(ticket.url) ?? false
+}
+
 const sessions = new Sessions()
 let generation = 0
 function invalidate() {
@@ -144,6 +175,13 @@ function queue(task: () => Promise<unknown>) {
   return work
 }
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  const pdf = pdfTake.safeParse(msg)
+  if (pdf.success && sender.id === chrome.runtime.id && sender.origin === root &&
+      sender.url === root+'/pdf.html#local='+pdf.data.id && sender.tab && !sender.tab.incognito &&
+      sender.frameId === 0 && sender.documentLifecycle === 'active') {
+    queue(() => takePdf(pdf.data.id,sender)).then(reply, () => reply(false))
+    return true
+  }
   if (sender.id === chrome.runtime.id && sender.url === root + '/library.html' &&
       sender.origin === root && sender.tab && !sender.tab.incognito && sender.frameId === 0 &&
       sender.documentLifecycle === 'active') {
@@ -164,15 +202,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const popup = popupSender(sender, root)
   if (popup || isView(sender, root)) {
     const command = commands.safeParse(msg)
-    if (!command.success) return false
-    if (command.data.op !== 'status' && command.data.op !== 'temporary' && command.data.op !== 'singleKey') invalidate()
+    const reopen = pdfOpen.safeParse(msg)
+    if (!command.success && !(reopen.success && sender.url === root+'/access.html')) return false
+    if (command.success && command.data.op !== 'status' && command.data.op !== 'temporary' && command.data.op !== 'singleKey') invalidate()
     queue(async () => {
       if (popup) {
         const contexts = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.POPUP] })
         if (!contexts.some(c => !c.incognito && c.frameId === 0 &&
           c.documentUrl === sender.url && c.documentOrigin === root)) return false
       }
-      return control(command.data)
+      return command.success ? control(command.data) : reopen.success && reopenPdf(reopen.data)
     }).then(reply, () => reply(false))
   } else if (sender.id === chrome.runtime.id && sender.tab && sender.frameId && msg?.op === 'ready') {
     notice.postMessage('refresh')

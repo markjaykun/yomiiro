@@ -7,21 +7,46 @@
 <link rel="stylesheet" href="panel.css">
 <link rel="stylesheet" href="pdf.css">
 <main>
-  <header><b>読み色</b> Yomiiro · PDF</header>
-  <h1 id="heading"></h1>
+  <header>
+    <h1 id="heading"></h1>
+    <label id="picker-label"><span id="picker-text"></span><input id="file" type="file" accept=".pdf,application/pdf"></label>
+  </header>
   <p id="warning"></p>
-  <label id="picker-label"><span id="picker-text"></span><input id="file" type="file" accept=".pdf,application/pdf"></label>
-  <p role="status" id="feedback"></p>
-  <div id="toolbar" hidden>
-    <div id="modes" class="row" role="group"></div>
-    <nav></nav>
+  <p id="drop-hint"></p>
+  <div id="toolbar">
+    <div id="viewer-controls" hidden>
+      <nav>
+        <button type="button" id="previous-page">‹</button>
+        <input type="text" id="page-number" inputmode="numeric" autocomplete="off">
+        <span id="pagePosition"></span>
+        <button type="button" id="next-page">›</button>
+      </nav>
+      <div id="zoom" class="row" role="group">
+        <button type="button" id="zoom-out">−</button>
+        <button type="button" id="fit-width"></button>
+        <button type="button" id="zoom-in">+</button>
+      </div>
+      <div id="modes" class="row" role="group"></div>
+    </div>
+    <p role="status" id="feedback"></p>
   </div>
-  <section id="image-region" role="region" aria-labelledby="image-heading" hidden>
-    <h2 id="image-heading" tabindex="-1"></h2>
-    <canvas aria-hidden="true"></canvas>
-  </section>
-  <section id="text" role="region" tabindex="0" hidden></section>
-  <aside></aside>
+  <div id="viewer" hidden>
+    <div id="page-well">
+      <section id="image-region" aria-labelledby="image-heading" aria-describedby="pagePosition" hidden>
+        <h2 id="image-heading" tabindex="-1"></h2>
+        <div id="page-pan"><canvas aria-hidden="true"></canvas></div>
+      </section>
+      <section id="text" tabindex="0" aria-describedby="pagePosition" hidden></section>
+      <div id="capture"></div>
+    </div>
+    <aside>
+      <h2 id="passages-heading"></h2>
+      <details id="passage-rail">
+        <summary></summary>
+        <div id="passage-cards"></div>
+      </details>
+    </aside>
+  </div>
 </main>
 <script src="pdf.js"></script>
 </html>

@@ -1,21 +1,72 @@
-main { max-width: 960px; padding: 16px; display: grid; gap: 16px; }
+main { max-width: 1120px; padding: 16px; gap: 8px; }
 @media (min-width: 640px) { main { padding: 24px; } }
-#picker-label { margin: 0; }
-#toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-#modes button[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); font-weight: 700; }
-canvas { display: block; width: 100%; height: auto; max-width: 100%; background: white; border: 1px solid var(--line); border-radius: 8px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+#picker-label {
+  position: relative; display: inline-flex; align-items: center; min-height: 44px;
+  margin: 0; padding: 8px 12px; background: var(--sheet); border: 1px solid var(--outline);
+  border-radius: 8px; font: 600 14px/20px system-ui, sans-serif;
+}
+#picker-label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+#picker-label:hover { background: var(--soft); border-color: var(--accent); }
+#file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#file::file-selector-button { cursor: pointer; }
+#warning, #drop-hint, #toolbar { font-size: 14px; line-height: 20px; }
+#warning, #drop-hint { margin: 0; }
+#drop-hint { color: var(--muted); }
+.drop-ready::after {
+  content: ""; position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  outline: 2px dashed var(--accent); outline-offset: -8px;
+}
+#toolbar { background: var(--paper); }
+#feedback { margin: 0; }
+@media (min-height: 480px) {
+  #toolbar { position: sticky; top: 0; z-index: 1; }
+}
+#viewer-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-block: 8px; }
+nav { display: flex; gap: 8px; align-items: center; }
+#page-number { width: 52px; flex: none; padding-inline: 4px; text-align: center; }
+#page-number[aria-invalid="true"] { border-color: var(--danger); }
+#previous-page, #next-page, #zoom-out, #zoom-in { font-size: 18px; }
+@media (max-width: 639px) { #zoom, #modes { flex-basis: 100%; } }
+#viewer-controls button[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); font-weight: 700; }
+#zoom button[aria-disabled="true"] { opacity: .55; cursor: default; }
+#viewer { display: grid; gap: 16px; align-items: start; }
+#page-well { width: 100%; max-width: 960px; display: grid; gap: 8px; padding: 8px; background: var(--soft); border-radius: 12px; }
+#image-region { position: relative; }
+#image-heading {
+  position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+#image-region:has(#image-heading:focus-visible) {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px;
+}
+#page-pan { overflow: auto; }
+canvas {
+  display: block; width: var(--pdf-zoom, 100%); height: auto;
+  background: white; border: 1px solid var(--line); border-radius: 8px;
+}
 #text {
-  white-space: pre-wrap; font: 18px/30px var(--quote);
+  white-space: pre-wrap; font: calc(18px * var(--text-zoom, 1))/1.667 var(--quote);
   background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
 }
 #text:empty { display: none; }
-aside { display: grid; gap: 24px; }
+#capture:empty, #capture:has(> [hidden]) { display: none; }
+#passages-heading { display: none; }
+#passage-rail[open] { padding-bottom: 8px; }
+#passage-cards { display: grid; gap: 16px; }
+#passage-cards #passages { color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 400; }
+@media (min-width: 960px) {
+  #viewer { grid-template-columns: minmax(0, 1fr) 280px; }
+  #passages-heading { display: block; margin-bottom: 8px; }
+  #passage-rail[open] { border: 0; padding: 0; }
+  #passage-rail > summary { display: none; }
+}
 #capture-panel { display: grid; gap: 12px; }
 #capture-panel p { margin: 0; color: var(--muted); }
 .palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (forced-colors: active) {
-  #modes button[aria-pressed="true"] {
+  #viewer-controls button[aria-pressed="true"] {
     background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none;
   }
+  #zoom button[aria-disabled="true"] { color: GrayText; opacity: 1; }
 }

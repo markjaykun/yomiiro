@@ -27,7 +27,7 @@
     "service_worker": "broker.js"
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; frame-src 'self'; worker-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "extension_pages": "default-src 'none'; script-src 'self'; frame-src 'self'; worker-src 'self'; style-src 'self'; connect-src file:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'self'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
   },
   "sandbox": {

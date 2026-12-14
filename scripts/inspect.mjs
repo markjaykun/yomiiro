@@ -20,7 +20,7 @@ export function inspect(dir) {
   // Deliberately pin the complete reviewed manifest, including permissions,
   // incognito policy, worker, sandbox, CSP and all entry points.
   assert.equal(sha256(files.get('manifest.json')),
-    '7c35357b5805fc9102f9b9fde9e29df11f251bb81f51b63cc53695b0e5a65551','Review manifest changes')
+    'bc11ac6f1ae96ecb42a06a7de7a6c537f94c6adadcdfde0e827f26682a8a1173','Review manifest changes')
   assert.deepEqual(files.get('LICENSE.txt'),readFileSync('LICENSE'))
   // Recheck upstream worker components before changing this pin.
   assert.equal(sha256(files.get('THIRD-PARTY.txt')),

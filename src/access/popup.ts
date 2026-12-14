@@ -1,4 +1,5 @@
 import { t, uiLocale } from '../copy'
+import { localPdfUrl, pdfTabUrl } from '../pdf/reopen'
 import { allSites, files, pattern, readiness, type Command, type Policy } from './policy'
 
 document.documentElement.lang = uiLocale()
@@ -47,6 +48,8 @@ async function render(outcome?:string, refocus = false) {
   try {
     const tab = await activeTab()
     const url = tab?.url ?? ''
+    const parsed = URL.parse(url)
+    const pdf = pdfTabUrl(url)
     const host = pattern(url)
     let [state, singleKey]: [Policy & { origins:string[] },boolean] =
       await Promise.all([send({ op:'status' }),send({ op:'singleKey' })])
@@ -54,7 +57,7 @@ async function render(outcome?:string, refocus = false) {
     if (version !== revision) return
     if (tab?.id !== current?.id || url !== (current?.url ?? '')) return render(outcome,refocus)
     if (!state?.origins) throw new Error()
-    const location = host === files ? t('localFiles') : URL.parse(url)?.hostname
+    const location = host === files ? t('localFiles') : parsed?.hostname
     el('site').textContent = location ?? ''
     el('site').hidden = !location
     settings.hidden = false
@@ -68,7 +71,15 @@ async function render(outcome?:string, refocus = false) {
     const excluded = host != null && state.excluded.includes(host)
     const broad = allSites.some(site => state.origins.includes(site))
     let description: string
-    switch (readiness(state,url,state.origins)) {
+    if (pdf) {
+      const local = pdf.protocol === 'file:'
+      const canReopen = tab?.id != null && !!localPdfUrl(url) && state.origins.includes(files)
+      description = t(canReopen ? 'reopenLocalPdf' : local ? 'reopenLocalPdfWithPicker' : 'reopenWebPdf')
+      action('options',t('reopenPdf'),async () => {
+        if (canReopen && await chrome.runtime.sendMessage({op:'reopenLocalPdf',tab:tab.id,url})) return true
+        return open(local ? 'pdf.html' : 'pdf.html#downloaded-copy')
+      },false)
+    } else switch (readiness(state,url,state.origins)) {
       case 'paused':
         description = t('highlightingIsPaused')
         action('options',resume,pause)

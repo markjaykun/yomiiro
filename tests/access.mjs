@@ -1,5 +1,9 @@
 import { exercise } from './safety-context.mjs'
 import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { extensionLayoutMatrix, localized, namedAction } from './ui-matrix.mjs'
 
 for (const granted of [false, true]) {
@@ -83,6 +87,65 @@ for (const granted of [false, true]) {
       assert.equal(await use(stale), false)
       assert.equal(await use(await begin()), true)
     }
+    await site.route('https://fixture.invalid/synthetic.PDF?one=1',route => route.fulfill({
+      contentType:'text/html',body:'<p>Synthetic PDF-tab URL fixture</p>',
+    }))
+    await site.goto('https://fixture.invalid/synthetic.PDF?one=1')
+    await page.reload()
+    const reopen = page.getByRole('button',{name:localized('Reopen in Yomiiro','読み色で開き直す'),exact:true})
+    await reopen.waitFor()
+    assert.match(await page.locator('#message').textContent(),/downloaded copy|ダウンロードした PDF/)
+    const [reader] = await Promise.all([context.waitForEvent('page'),reopen.click()])
+    await reader.waitForURL(root+'pdf.html#downloaded-copy')
+    await reader.getByText(localized(
+      'Choose or drop the downloaded copy. Yomiiro won’t download it.',
+      'ダウンロードした PDF を選択するか、ここにドロップしてください。読み色はダウンロードしません。',
+    ),{exact:true}).waitFor()
+    console.log('PASS web PDF tab offers the downloaded-copy reader without a second request')
     console.log('PASS sender separation, forged payloads, replay, navigation, pause and exclusion')
   }, granted)
 }
+
+await exercise(async ({page,context,root}) => {
+  const dir = await mkdtemp(join(tmpdir(),'yomiiro-local-pdf-'))
+  const fixture = join(dir,'local-canary.pdf')
+  try {
+    const id = new URL(root).host
+    const settings = await context.newPage()
+    await settings.goto('chrome://extensions/?id='+id)
+    await settings.evaluate(id => chrome.developerPrivate.updateExtensionConfiguration({extensionId:id,fileAccess:true}),id)
+    await settings.close()
+    await page.goto(root+'access.html')
+    assert.equal(await page.evaluate(() => chrome.extension.isAllowedFileSchemeAccess()),true)
+
+    const source = await context.newPage()
+    await source.setContent('<p>Local synthetic example</p>')
+    await source.pdf({path:fixture})
+    const local = pathToFileURL(fixture).href
+    await source.goto(local)
+    await source.bringToFront()
+    await page.waitForFunction(async url => {
+      const [tab] = await chrome.tabs.query({active:true,currentWindow:true})
+      return tab?.url === url && !tab.pendingUrl && tab.status === 'complete'
+    },local)
+    await page.reload()
+    const reopen = page.getByRole('button',{name:localized('Reopen in Yomiiro','読み色で開き直す'),exact:true})
+    await reopen.waitFor()
+    assert.match(await page.locator('#message').textContent(),/this local PDF|このローカル PDF/)
+    const [reader] = await Promise.all([context.waitForEvent('page'),reopen.click()])
+    await reader.locator('#text').getByText('Local synthetic example').waitFor()
+    await reader.waitForURL(root+'pdf.html')
+    assert.doesNotMatch(await reader.content(),/local-canary/)
+
+    const forged = await context.newPage()
+    await forged.goto(root+'pdf.html#local='+crypto.randomUUID())
+    await forged.getByText(localized(
+      'Couldn’t reopen the local PDF. Choose or drop the saved file.',
+      'ローカル PDF を開き直せませんでした。保存済みのファイルを選択するかドロップしてください。',
+    ),{exact:true}).waitFor()
+    assert.equal(await forged.locator('#text').isVisible(),false)
+    console.log('PASS granted file PDF reopens locally and forged handoff falls back to the picker')
+  } finally {
+    await rm(dir,{recursive:true,force:true})
+  }
+},['file:///*'])

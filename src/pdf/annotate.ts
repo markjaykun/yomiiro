@@ -15,7 +15,8 @@ export async function annotate(
   text:HTMLElement, hash:string, page:number, signal:AbortSignal,
   report:(s:string)=>void, initialCaptureVisible = true,
 ): Promise<PdfAnnotation> {
-  const aside = document.querySelector('aside')!
+  const capture = document.getElementById('capture')!
+  const passages = document.getElementById('passage-cards')!
   const binding = crypto.randomUUID()
   const sheet = new CSSStyleSheet()
   document.adoptedStyleSheets = [sheet]
@@ -23,7 +24,8 @@ export async function annotate(
   let capturePanel:HTMLElement | undefined
   signal.onabort = () => {
     CSS.highlights.clear()
-    aside.replaceChildren()
+    capture.replaceChildren()
+    passages.replaceChildren()
     updates.onmessage = null
     forget()
   }
@@ -120,7 +122,8 @@ export async function annotate(
       panel.append(row(undo))
     }
     capturePanel = panel
-    aside.replaceChildren(panel,cards(view,action => save(action),report,state))
+    capture.replaceChildren(panel)
+    passages.replaceChildren(cards(view,action => save(action),report,state))
   }
   updates.onmessage = () => {
     forget()

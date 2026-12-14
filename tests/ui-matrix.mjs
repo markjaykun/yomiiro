@@ -11,11 +11,12 @@ export async function namedAction(page, selector, en, ja, role = 'button') {
   assert.equal(await control.and(page.getByRole(role, {name, exact:true})).count(), 1)
 }
 
-export async function highlightCardSpacing(page, selector = '.highlight-card') {
+export async function highlightCardSpacing(page, selector = '.highlight-card', reveal) {
   const viewport = page.viewportSize()
   try {
     for (const width of [320,1280]) {
       await page.setViewportSize({width,height:800})
+      await reveal?.(width)
       const state = await page.locator(selector).first().evaluate(card => {
         const zones = [...card.children].filter(child => child.getClientRects().length)
         const rects = zones.map(child => child.getBoundingClientRect())
