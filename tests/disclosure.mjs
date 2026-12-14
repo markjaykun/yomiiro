@@ -1,4 +1,5 @@
 import { libraryTest,canary } from './library-context.mjs'
+import { key } from './portable.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
@@ -54,5 +55,16 @@ await libraryTest(async (page,context) => {
   const noted = JSON.parse(await preview())
   assert.deepEqual(noted.documents[0].documentNotes,['Document canary'])
   assert.equal(noted.documents[0].highlights[0].annotations,undefined)
+  const recovery = await context.newPage()
+  await recovery.goto(new URL('recovery.html',page.url()).href)
+  await recovery.locator('#records').selectOption(key(1))
+  recovery.once('dialog',d => d.accept())
+  await recovery.click('#remove')
+  await page.waitForSelector('dialog',{state:'hidden'})
+  await page.waitForSelector('#export[aria-disabled="true"]',{state:'detached'})
+  await page.click('#export')
+  await page.click('#preview')
+  assert.equal(await page.locator('dialog pre').count(),0)
+  console.log('PASS export invalidation after deleting its source in Local recovery')
   console.log('PASS exact clipboard arguments and downloads, full text consent, markup and private note exclusion')
 })

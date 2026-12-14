@@ -21,6 +21,7 @@ export function tagEditor(view: View, save: Save) {
       return input
     }
     const name = field(t('Name','名前'),el('input'),tag?.name)
+    name.maxLength = 512
     const picker = el('input')
     picker.type = 'color'
     field(t('Color','色'),picker,tag?.color ?? '#72bafd')
@@ -39,20 +40,42 @@ export function tagEditor(view: View, save: Save) {
     archived.type = 'checkbox'
     archived.checked = !!tag?.archived
     field(t('Archive tag','タグを保管'),archived)
+    const checks = [
+      [name,() => !!name.value.trim(),t('Enter a tag name.','タグ名を入力してください。')],
+      [hex,() => /^#[0-9a-f]{6}$/i.test(hex.value),t('Enter a six-digit hex color.','6 桁のカラーコードを入力してください。')],
+      [shortcut,() => {
+        const key = shortcut.value.trim().toLowerCase()
+        return !key || (/^[a-z0-9]$/.test(key) && !palette.some(r => r.id !== tag?.id && r.shortcut === key))
+      },t('Use a unique shortcut from 0–9 or a–z.','重複しない 0–9 または a–z を使用してください。')],
+      [order,() => !!order.value && order.checkValidity(),t('Enter a position in the displayed range.','表示範囲内の位置を入力してください。')],
+    ] as const
+    const validation = checks.map(([input,valid,copy],i) => {
+      const error = el('small')
+      error.id = 'tag-field-error-'+i
+      error.className = 'field-error'
+      input.setAttribute('aria-describedby',error.id)
+      input.parentElement!.after(error)
+      const clear = () => { input.removeAttribute('aria-invalid'); error.textContent = '' }
+      input.addEventListener('input',clear)
+      if (input === hex) picker.addEventListener('input',clear)
+      return {input,valid,copy,error,clear}
+    })
     fields.append(button(t('Save tag','タグを保存'), () => {
       const key = shortcut.value.trim().toLowerCase()
-      if (!name.value.trim() || !/^#[0-9a-f]{6}$/i.test(hex.value) || !order.value || !order.checkValidity() ||
-          (key && (!/^[a-z0-9]$/.test(key) || palette.some(r => r.id !== tag?.id && r.shortcut === key)))) {
-        error.textContent = t('Check name, hex color, position and unique shortcut.','名前、色、位置、ショートカットの重複を確認してください。')
-        return
+      let invalid:HTMLInputElement|undefined
+      for (const {input,valid,copy,error,clear} of validation) {
+        if (valid()) clear()
+        else {
+          invalid ??= input
+          input.setAttribute('aria-invalid','true')
+          error.textContent = copy
+        }
       }
+      if (invalid) return invalid.focus()
       if (count && !confirm(impact(count) + t('\nUpdate this tag?','\n変更しますか？'))) return
       return save({ op:'tag',id:tag?.id,name:name.value,color:hex.value,description:description.value,
         instruction:instruction.value,shortcut:key || undefined,order:order.valueAsNumber-1,archived:archived.checked })
     }))
-    const error = el('small')
-    error.setAttribute('role','status')
-    fields.append(error)
     if (!tag || palette.length === 1) return
     const options = palette.filter(r => !r.archived && r.id !== tag.id)
     const replacement = select(t('Reassign','移動先'),[['',t('Choose tag','タグを選択')],...options.map(r => [r.id,r.name])])

@@ -21,7 +21,7 @@ await exercise(async ({ page, root, context, sink }) => {
       const [source] = await chrome.tabs.query({ active:true,currentWindow:true })
       await chrome.tabs.create({ url:'library.html', openerTabId:source.id })
     })])
-    await library.waitForSelector('#nav-current')
+    await library.locator('#views summary').click()
     return library
   }
   const library = await open()

@@ -7,15 +7,21 @@
 <link rel="stylesheet" href="library.css">
 <aside>
   <header><b>読み色</b> Yomiiro</header>
-  <nav></nav>
+  <nav id="views"></nav>
+  <div id="view-picker"></div>
+  <details id="management"><summary></summary><div id="manage"></div></details>
   <small id="warning"></small>
 </aside>
 <main>
-  <div class="line"><h1></h1><div id="tools" class="line"></div></div>
-  <div id="filters"></div>
+  <div id="library-header" class="line"><h1 tabindex="-1"></h1><div id="tools" class="line"></div></div>
+  <div id="review-start"></div>
+  <div id="search"></div>
+  <details id="filter-panel"><summary></summary><div id="filters"></div></details>
+  <div id="chips" class="line"></div>
   <p id="notice" role="status"></p>
-  <div id="actions" class="line"></div>
+  <div id="actions" class="line" hidden></div>
   <div id="items"></div>
+  <div id="daily" hidden></div>
 </main>
 <dialog aria-labelledby="dialogTitle"></dialog>
 <script src="library.js"></script>

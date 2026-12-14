@@ -2,7 +2,7 @@ import type { Row } from '../library/records'
 import type { Of } from '../reading/edit'
 
 export type Filter = {
-  query?: string, document?: string, site?: string, tag?: string, status?: string,
+  query?: string, document?: string, site?: string, tag?: string, status?: string, kind?: string,
   from?: number, until?: number, collections?: string[], oldest?: boolean
 }
 const fold = (s:string) => s.normalize('NFKC').toLowerCase()
@@ -52,23 +52,25 @@ export function catalog(rows:Row[], detached = new Set<string>()) {
       return false
     })
   }
-  function search(filter:Filter = {}) {
+  function search(filter:Filter = {}, scope:Pick<Filter,'document'|'status'> = {}) {
     const selected = new Set(filter.collections)
     const query = fold(filter.query?.trim() ?? '')
-    const matches = (doc:Of<'document'>) => (!filter.document || doc.id === filter.document) &&
+    const matches = (doc:Of<'document'>) => (!scope.document || doc.id === scope.document) &&
+      (!filter.document || doc.id === filter.document) && (!filter.kind || doc.kind === filter.kind) &&
       (!filter.site || (doc.link && new URL(doc.link).host === filter.site)) && inCollection(doc.id,selected)
     const dated = (date:number) => date >= (filter.from ?? 0) && date < (filter.until ?? Infinity)
+    const status = (f:string|undefined, mark:Of<'highlight'>, missing:boolean) => !f ||
+      (f === 'detached' ? missing : f === 'queue' ? queued(mark) : mark.status === f)
     const results = entries.filter(({source,mark,text,missing}) => matches(source) && dated(mark.created) &&
       (!filter.tag || mark.tag === filter.tag) && text.includes(query) &&
-      (!filter.status || (filter.status === 'detached' ? missing : filter.status === 'queue'
-        ? ['unreviewed','reviewing'].includes(mark.status) : mark.status === filter.status)))
+      status(filter.status,mark,missing) && status(scope.status,mark,missing))
       .sort((a,b) => (a.updated-b.updated)*(filter.oldest ? 1 : -1))
     const found = new Set(results.map(r => r.source.id))
     const documentNotes = of('note').filter(n => !n.highlight && matches(docs.get(n.document)!) &&
-      dated(n.created) && (!filter.tag && !filter.status || found.has(n.document)) &&
+      dated(n.created) && (!filter.tag && !filter.status && !scope.status || found.has(n.document)) &&
       (!query || fold(n.text).includes(query) || found.has(n.document)))
     const visible = new Set([...found,...documentNotes.map(n => n.document)])
-    const sources = documents.filter(d => visible.has(d.id) || (!filter.tag && !filter.status &&
+    const sources = documents.filter(d => visible.has(d.id) || (!filter.tag && !filter.status && !scope.status &&
       matches(d) && dated(d.created) && fold(d.title ?? '').includes(query)))
     return { results, documentNotes, sources }
   }
@@ -76,3 +78,4 @@ export function catalog(rows:Row[], detached = new Set<string>()) {
 }
 export type Catalog = ReturnType<typeof catalog>
 export type Entry = Catalog['entries'][number]
+export const queued = ({status}:Of<'highlight'>) => status === 'reviewing' || status === 'unreviewed'

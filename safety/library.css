@@ -1,17 +1,45 @@
-body { display: grid; grid-template-columns: 256px minmax(0,1fr); }
-aside { padding: 24px 16px; border-inline-end: 1px solid var(--line); min-height: 100vh; }
-header { margin-bottom: 24px; }
-nav { display: grid; gap: 4px; }
-nav button { text-align: start; border-color: transparent; }
+body { display: grid; grid-template-columns: 224px minmax(0,1fr); }
+aside { padding: 24px; border-inline-end: 1px solid var(--line); min-height: 100vh; }
+header { margin-bottom: 16px; }
+nav, #extra-views, #manage { display: grid; gap: 4px; }
+nav button, #manage button { text-align: start; background: transparent; border-color: transparent; }
+nav button:hover, #manage button:hover { background: var(--soft); }
 nav button[aria-current="page"] { background: var(--soft); border-color: var(--outline); font-weight: 700; }
-main { width: 100%; max-width: 1280px; padding: 24px 16px; }
+#view-picker { display: none; }
+#management { margin-top: 12px; }
+#manage, #extra-views { padding-bottom: 8px; }
+main { width: 100%; max-width: 960px; padding: 32px; margin: 0 auto; }
 h1 { font-size: 28px; line-height: 36px; margin-inline-end: auto; }
 h3 { margin: 8px 0; }
-#filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,144px),1fr)); gap: 12px; margin: 24px 0 12px; }
+#search { margin: 24px 0 12px; }
+#filter-panel { padding-inline: 12px; }
+#filters { display: grid; gap: 12px; padding-bottom: 12px; }
+#filters select, #filters input:not([type="checkbox"]), #search input { width: 100%; }
+#filters fieldset { grid-column: 1 / -1; }
+#chips:not(:empty) { margin-top: 12px; }
+#chips button:not(.clear) { border-radius: 999px; background: var(--soft); }
 label, #notice { color: var(--muted); }
 #notice, article { margin-block: 12px; }
-#actions { padding: 12px 0; }
+#actions { padding: 12px; background: var(--soft); border-radius: 12px; }
+#review-start:not(:empty) { margin-top: 24px; }
+#review-start section { background: var(--sheet); padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+#review-start section p { margin: 0; }
+.in-review { display: block; }
+.in-review aside { min-height: 0; border-inline-end: 0; border-bottom: 1px solid var(--line); padding-block: 16px; }
+.in-review aside header { margin: 0; }
+.in-review main { max-width: 640px; }
+.in-review aside > :not(header), .in-review #view-picker, .in-review #warning, .in-review main > :not(#daily) { display: none; }
+#daily h1 { margin-bottom: 16px; }
+#daily h2 { margin-bottom: 12px; }
+#daily [role="status"]:empty { margin: 0; }
+#daily progress { width: 100%; accent-color: var(--accent); }
+#daily .note { margin-inline: 8px; }
+.review-outcomes { align-items: stretch; }
+.pick { position: relative; flex: none; justify-content: center; width: 44px; cursor: pointer; }
+.pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 article.mark { border-inline-start: 5px solid var(--color); }
+.field-error:not(:empty) { color: var(--danger); }
+.dialog-body details label { margin-block: 8px; }
 .note { white-space: pre-wrap; color: var(--muted); padding-inline-start: 16px; border-inline-start: 2px solid var(--line); }
 dialog {
   width: min(560px,100% - 32px); max-height: calc(100dvh - 32px); padding: 16px;
@@ -25,9 +53,16 @@ dialog::backdrop { background: #0b241f88; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow: auto; padding: 16px;
   border: 1px solid var(--outline); border-radius: 8px; background: var(--sheet); font: 14px/20px ui-monospace, monospace; }
 #warning { display: block; padding: 12px 0; color: var(--warning); }
-@media (min-width: 400px) { dialog { padding: 24px; } }
-@media (max-width: 800px) {
-  body { display: block; }
-  aside { min-height: auto; padding: 16px; border-bottom: 1px solid var(--line); }
-  nav { grid-template-columns: repeat(auto-fit,minmax(min(100%,128px),1fr)); }
+@media (min-width: 400px) {
+  dialog { padding: 24px; }
+  #review-start section { padding: 16px; }
 }
+@media (min-width: 560px) { #filters { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (width < 800px) {
+  body { display: block; }
+  aside { min-height: auto; padding: 16px; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  nav { display: none; }
+  #view-picker { display: block; }
+  main { padding: 24px 16px; }
+}
+@media (width < 560px) { .review-outcomes { flex-direction: column; } }

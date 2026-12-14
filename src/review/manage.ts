@@ -5,33 +5,76 @@ import { organize, type Edit } from './organize'
 import type { Catalog } from './catalog'
 import { button, dialog, dropdown, el, input, label, line, modal, select, states, t } from './ui'
 
-export type Commit = (build:(rows:Row[]) => Row[]) => Promise<void>
-export function tools(c:Catalog,commit:Commit) {
-  const save = (cmd:Edit) => commit(rows => organize(rows,cmd))
+export type Commit = (build:(rows:Row[]) => Row[], onError?:() => void) => Promise<boolean>
+export function tools(catalog:() => Catalog,captureCommit:() => Commit) {
   const close = () => button(t('Close','閉じる'),() => dialog.close())
   const collections = button(t('Collections','コレクション'),() => {
+    const c = catalog()
+    const commit = captureCommit()
     const {body,open} = modal(t('Collections','コレクション'))
+    const create = t('Create collection','コレクションを作成')
+    const edit = t('Edit collection','コレクションを編集')
     const list = c.collections.map(g => [g.id,g.name])
-    const chosen = dropdown(body,t('Edit','編集'),[['',t('New collection','新しいコレクション')],...list])
+    const chosen = dropdown(body,t('Collection','コレクション'),[['',create],...list])
     const name = input('text')
-    body.append(label(t('Name','名前'),name))
+    name.required = true
+    name.maxLength = 512
+    const nameError = el('small')
+    const formError = el('small')
+    const nameField = label(t('Name','名前'),name)
+    body.append(nameField)
     const parent = dropdown(body,t('Parent','親'),[['',t('None','なし')],...list])
+    nameError.id = 'collection-name-error'
+    nameError.className = 'field-error'
+    name.setAttribute('aria-describedby',nameError.id)
+    nameField.after(nameError)
+    name.oninput = () => { name.removeAttribute('aria-invalid'); nameError.textContent = '' }
+    formError.className = 'field-error'
+    formError.setAttribute('role','status')
+    body.append(formError)
+    const failed = () => { formError.textContent = t('Couldn’t save collection changes. Close and try again.',
+      'コレクションの変更を保存できませんでした。閉じて再試行してください。') }
+    const save = button(create,() => {
+      if (!name.value.trim()) {
+        nameError.textContent = t('Enter a collection name.','コレクション名を入力してください。')
+        name.setAttribute('aria-invalid','true')
+        name.focus()
+        return
+      }
+      return commit(rows => organize(rows,{
+        op:'collection',id:chosen.value || undefined,name:name.value,parent:parent.value || undefined,
+      }),failed)
+    })
+    save.className = 'primary'
     const remove = button(t('Remove collection','コレクションを削除'),() => {
       if (chosen.value && confirm(t('Remove this collection? Documents stay in the library.',
-        'コレクションを削除しますか？文書は残ります。'))) return save({op:'remove',id:chosen.value})
+        'コレクションを削除しますか？文書は残ります。')))
+        return commit(rows => organize(rows,{op:'remove',id:chosen.value}),failed)
     })
+    remove.className = 'danger'
     remove.disabled = true
     chosen.onchange = () => {
       const old = c.collections.find(g => g.id === chosen.value)
       name.value = old?.name ?? ''
+      const parents = new Map(c.collections.map(g => [g.id,g.parent]))
+      const canParent = (id:string) => {
+        for (let ancestor:string|undefined = id; ancestor; ancestor = parents.get(ancestor))
+          if (ancestor === old?.id) return false
+        return true
+      }
+      for (const option of parent.options) option.disabled = !canParent(option.value)
       parent.value = old?.parent ?? ''
       remove.disabled = !old
+      save.textContent = old ? edit : create
+      name.removeAttribute('aria-invalid')
+      nameError.textContent = ''
+      formError.textContent = ''
     }
-    open(line(button(t('Save collection','保存'),() => save({
-      op:'collection',id:chosen.value || undefined,name:name.value,parent:parent.value || undefined,
-    })),remove,close()))
+    open(line(save,remove,close()),chosen)
   })
   const tags = button(t('Tags','タグ'),() => {
+    const c = catalog()
+    const commit = captureCommit()
     const {body,open} = modal(t('Tags','タグ'))
     const counts:Record<string,number> = {}
     for (const {tag} of c.entries) counts[tag.id] = (counts[tag.id] ?? 0)+1
