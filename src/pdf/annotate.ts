@@ -1,4 +1,4 @@
-import { cards } from '../panel/cards'
+import { cards, cardState } from '../panel/cards'
 import { button, row, t } from '../panel/ui'
 import { candidates, digest, pinSelection } from '../reading/anchors'
 import { forget, session, updates, type Frame } from '../reading/session'
@@ -17,7 +17,7 @@ export async function annotate(text:HTMLElement, hash:string, page:number, signa
     forget()
   }
   const frame:Frame = {
-    identity:await digest('pdf:'+hash),page,binding,kind:'pdf',url:location.href,
+    identity:await digest('pdf:'+hash),page,binding,documentBinding:binding,kind:'pdf',url:location.href,
     check:async () => signal.throwIfAborted(),
     async ask(task) {
       signal.throwIfAborted()
@@ -54,6 +54,7 @@ export async function annotate(text:HTMLElement, hash:string, page:number, signa
   }
   signal.throwIfAborted()
   let busy = false
+  const state = cardState()
   async function draw() {
     const current = await session(frame)
     const view = await current.render()
@@ -69,7 +70,13 @@ export async function annotate(text:HTMLElement, hash:string, page:number, signa
             'ハイライトを置き換え、メモを文書に移しますか？'))) return
           await current.run({...action,confirmation:result.confirmation})
         } else if (result !== true) throw Error()
+        let target:string | undefined
+        if (action.op === 'note' || (action.op === 'delete' && state.note?.key === action.id)) {
+          target = 'note-' + state.note?.key
+          state.note = undefined
+        }
         await draw()
+        if (target) document.getElementById(target)?.focus()
         report(t('Updated locally','更新しました'))
       } catch {
         if (!signal.aborted) report(t('Check selection, page or library size.','選択範囲、ページ、容量を確認してください。'))
@@ -82,7 +89,7 @@ export async function annotate(text:HTMLElement, hash:string, page:number, signa
       controls.append(swatch)
     }
     if (view.undo) controls.append(button(t('Undo','元に戻す'),() => save({op:'undo'})))
-    aside.replaceChildren(controls,cards(view,save,report))
+    aside.replaceChildren(controls,cards(view,save,report,state))
   }
   updates.onmessage = () => {
     forget()

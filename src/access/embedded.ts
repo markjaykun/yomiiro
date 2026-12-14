@@ -30,19 +30,20 @@ export async function embedded(tabId:number, parent:Frame, allow:(url:string)=>P
     return {url,id:child.documentId,epoch:child.result?.epoch}
   }
   let child = await inspect()
-  const key = await digest(JSON.stringify([parent.binding,child.id,child.url]))
+  const keyFor = (id:string,url:string) => digest(JSON.stringify([parent.documentBinding,id,url]))
+  const key = await keyFor(child.id,child.url)
   requireValid(token === 'open' || token === key)
   if (!child.epoch) {
     await chrome.scripting.executeScript({target:{tabId,documentIds:[child.id]},files:['client.js']})
     child = await inspect()
   }
   const {id,url,epoch} = child
-  requireValid(epoch && key === await digest(JSON.stringify([parent.binding,id,url])))
+  requireValid(epoch && key === await keyFor(id,url))
   async function check() {
     const now = await inspect()
     requireValid(now.id === id && now.url === url && now.epoch === epoch)
   }
-  return {url,embedded:key,binding:key+epoch,check,
+  return {url,embedded:key,binding:JSON.stringify([parent.binding,key,epoch]),documentBinding:key,check,
     identity:await digest(JSON.stringify(['frame',conversation(parent.url) ?? parent.url,url])),
     async ask(task) {
       await check()

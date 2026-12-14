@@ -6,6 +6,7 @@ import { notice, panel, panelRequest, inline, signal } from './reading'
 import { library, libraryRequest } from './library'
 import { forget, missing, updates } from '../reading/session'
 import { Sessions } from './session'
+import { setSingleKey, singleKey } from './preferences'
 
 const root = chrome.runtime.getURL('').slice(0, -1)
 const sessions = new Sessions()
@@ -70,6 +71,11 @@ async function reconcile() {
 }
 
 async function control(command: Command) {
+  if (command.op === 'singleKey') return singleKey()
+  if (command.op === 'setSingleKey') {
+    try { return await setSingleKey(command.value) }
+    finally { await syncTabs() }
+  }
   const state = await policy()
   switch (command.op) {
     case 'status': return { ...state, origins: await granted() }
@@ -97,8 +103,8 @@ async function control(command: Command) {
       const host = pattern(tab?.url ?? '')
       if (!tab?.id || tab.incognito || !host || host === files ||
           state.paused || state.excluded.includes(host)) return false
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['client.js'] })
-      return true
+      const [result] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => true })
+      return result?.frameId === 0 && result.result === true
     }
   }
   await reconcile()
@@ -159,7 +165,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (popup || isView(sender, root)) {
     const command = commands.safeParse(msg)
     if (!command.success) return false
-    if (command.data.op !== 'status') invalidate()
+    if (command.data.op !== 'status' && command.data.op !== 'temporary' && command.data.op !== 'singleKey') invalidate()
     queue(async () => {
       if (popup) {
         const contexts = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.POPUP] })

@@ -52,7 +52,7 @@ const commit:Commit = async build => {
 }
 
 function manual() {
-  modal(t('New document note','新しい文書メモ'))
+  const {body,open} = modal(t('New document note','新しい文書メモ'))
   const name = input('text')
   name.maxLength = 512
   const note = el('textarea')
@@ -69,10 +69,9 @@ function manual() {
       {...meta(),type:'note',document:doc.id,text:note.value}])
     if (!dialog.open) document.getElementById('new-note')?.focus()
   })
-  dialog.append(label(t('Optional title','タイトル（任意）'),name),
-    label(t('Paste or type text here','テキストを貼り付けるか入力してください'),note),
-    line(save,button(t('Cancel','キャンセル'),() => dialog.close())))
-  note.focus()
+  body.append(label(t('Optional title','タイトル（任意）'),name),
+    label(t('Paste or type text here','テキストを貼り付けるか入力してください'),note))
+  open(line(save,button(t('Cancel','キャンセル'),() => dialog.close())),note)
 }
 
 function navigate(key:string, doc?:string) {

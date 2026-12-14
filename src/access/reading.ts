@@ -5,13 +5,14 @@ import { requireValid } from '../library/records'
 import { digest } from '../reading/anchors'
 import { action, session, type Frame } from '../reading/session'
 import type { Task } from '../reading/protocol'
+import { singleKey } from './preferences'
 
 export const panelRequest = z.strictObject({
   op: z.literal('panel'), child:z.union([z.literal('open'),z.hash('sha256')]).optional(), windowId: z.int().positive(), version: z.hash('sha256').optional(), action: action.optional(),
 })
 export const signal = z.union([
   z.strictObject({ op: z.literal('ready') }),
-  z.strictObject({ op: z.literal('swatch'), version: z.hash('sha256'), ticket: z.uuid() }),
+  z.strictObject({ op: z.literal('swatch'), version: z.hash('sha256'), ticket: z.uuid(), bare: z.boolean().optional() }),
 ])
 type Access = (url: string) => Promise<boolean>
 async function connect(tabId: number, allow: Access, expected?: string): Promise<Frame> {
@@ -48,7 +49,8 @@ async function connect(tabId: number, allow: Access, expected?: string): Promise
   // page fingerprint to the broker-observed path so copies stay separate.
   const identity = local ? await digest(JSON.stringify(['local',new URL(url).pathname,
     z.hash('sha256').parse(await ask({op:'fingerprint'}))])) : undefined
-  return { url, identity, kind:local ? 'local' : undefined, check, ask, binding: JSON.stringify([tabId,id,epoch]) }
+  return { url, identity, kind:local ? 'local' : undefined, check, ask,
+    binding:JSON.stringify([tabId,id,epoch]), documentBinding:JSON.stringify([tabId,id,url]) }
 }
 export const notice = new BroadcastChannel('reading-view')
 export async function panel(data: z.infer<typeof panelRequest>, allow: Access) {
@@ -56,12 +58,12 @@ export async function panel(data: z.infer<typeof panelRequest>, allow: Access) {
   requireValid(tab?.id)
   const top = await connect(tab.id, allow)
   const frame = data.child ? await embedded(tab.id,top,allow,data.child) : top
-  const current = await session(frame)
+  const current = await session(frame,await singleKey())
   if (!data.action) return current.render()
   requireValid(current.version === data.version)
   const result = await current.run(data.action)
   if (result === true) {
-    await (await session(frame)).render()
+    await (await session(frame,await singleKey())).render()
     notice.postMessage('refresh')
   }
   return result
@@ -71,16 +73,17 @@ export async function inline(data: z.infer<typeof signal>, sender: chrome.runtim
   if (data.op === 'ready') await chrome.tabs.sendMessage(sender.tab!.id!,{op:'clearChild'}).catch(() => {})
   const frame = await connect(sender.tab!.id!, allow, sender.documentId)
   requireValid(frame.kind === 'local' || new URL(frame.url).origin === sender.origin)
-  const current = await session(frame)
+  const keys = await singleKey()
+  const current = await session(frame,keys)
   if (data.op === 'swatch') {
-    requireValid(data.version === current.version)
+    requireValid(data.version === current.version && (!data.bare || keys))
     const index = await frame.ask({ op:'claim', ticket:data.ticket })
     requireValid(typeof index === 'number' && Number.isInteger(index))
     const tag = current.palette[index]
     requireValid(tag)
     const result = await current.run({ op:'capture', tag:tag.id })
-    if (result !== true) return false
-    await (await session(frame)).render()
+    if (result !== true) return 'overlap'
+    await (await session(frame,keys)).render()
   } else {
     await current.render()
     const id = takeJump(sender.tab!.id!,current.identity)

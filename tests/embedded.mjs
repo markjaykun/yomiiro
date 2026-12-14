@@ -14,13 +14,19 @@ for (const both of [false,true]) await exercise(async ({page,context,root,sink})
   await site.route('https://embedded.invalid/',r => r.fulfill({contentType:'text/html',body:'<p>Child</p>'}))
   await site.goto('https://fixture.invalid/')
   const open = page.getByRole('button',{name:/Read a permitted|許可済み/})
+  const tools = page.locator('#page-tools')
+  async function openTools() {
+    await tools.waitFor()
+    if (await tools.getAttribute('open') === null) await tools.locator(':scope > summary').click()
+  }
+  await openTools()
   await open.click()
   if (!both) {
     await page.getByText(/Allow both|両方のサイト/).waitFor()
-    assert.equal(await page.locator('h1').innerText(),'fixture.invalid')
+    assert.equal(await page.locator('#page-host').innerText(),'fixture.invalid')
     return
   }
-  await page.locator('h1').getByText('embedded.invalid').waitFor()
+  await page.getByText('embedded.invalid',{exact:true}).waitFor()
   const frame = site.frames()[1]
   await frame.evaluate(() => {
     const text = document.querySelector('p').firstChild
@@ -34,25 +40,29 @@ for (const both of [false,true]) await exercise(async ({page,context,root,sink})
     await frame.waitForFunction(() => CSS.highlights.size === 0)
     await page.waitForSelector('article',{state:'detached'})
     if (host.includes('embedded')) {
+      await openTools()
       await open.click()
       await page.getByText(/Allow both|両方のサイト/).waitFor()
     } else {
       await open.waitFor({state:'detached'})
     }
     assert.equal(await exclude(host,false),true)
-    await page.locator('h1').getByText('fixture.invalid',{exact:true}).waitFor()
+    await page.getByText('fixture.invalid',{exact:true}).waitFor()
     assert.equal(await frame.evaluate(() => CSS.highlights.size),0)
+    await openTools()
     await open.click()
     await frame.waitForFunction(() => CSS.highlights.size === 1)
     await page.waitForSelector('article')
   }
   await site.evaluate(() => history.pushState({},'','/other'))
+  await openTools()
   await open.waitFor()
   await frame.waitForFunction(() => CSS.highlights.size === 0)
   await open.click()
-  await page.locator('h1').getByText('embedded.invalid').waitFor()
+  await page.getByText('embedded.invalid',{exact:true}).waitFor()
   assert.equal(await page.locator('article').count(),0)
   await site.evaluate(() => document.body.append(document.querySelector('iframe').cloneNode()))
+  await openTools()
   await open.waitFor()
   await open.click()
   await page.getByText(/Allow both|両方のサイト/).waitFor()

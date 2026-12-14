@@ -1,15 +1,18 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yomiiro · 読み色</title>
 <link rel="stylesheet" href="local.css">
 <main class="popup">
   <header><b>読み色</b> Yomiiro</header>
-  <h1 id="site"></h1>
+  <h1 id="heading"></h1>
+  <p id="site" hidden></p>
   <p id="message" role="status"></p>
   <section id="options"></section>
-  <details><summary id="more"></summary><section id="advanced"></section></details>
-  <footer id="footer"></footer>
+  <small id="preview"></small>
+  <nav id="footer"></nav>
+  <details id="settings"><summary id="more"></summary><section id="advanced"></section></details>
 </main>
 <script src="access.js"></script>
 </html>

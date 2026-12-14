@@ -1,5 +1,24 @@
 import { expect, test } from 'vitest'
-import { allSites, allowed, commands, defaults, excludeMatches, files, isReader, pattern, policySchema } from '../src/access/policy'
+import { allSites, allowed, commands, defaults, excludeMatches, files, isReader, pattern, policySchema, readiness } from '../src/access/policy'
+
+test('popup readiness distinguishes consent, exclusions and unsupported destinations', () => {
+  const url = 'https://example.invalid:8443/private'
+  const excluded = ['https://example.invalid/*']
+  expect(readiness({paused:true,excluded},url,allSites)).toBe('paused')
+  expect(readiness({paused:false,excluded},url,allSites)).toBe('excluded')
+  expect(readiness(defaults,url,[])).toBe('ungranted')
+  expect(readiness(defaults,url,excluded)).toBe('ready')
+  expect(readiness(defaults,'file:///synthetic.html',[])).toBe('local')
+  expect(readiness(defaults,'file:///synthetic.html',[files])).toBe('ready')
+  expect(readiness(defaults,'chrome://extensions/',allSites)).toBe('unsupported')
+  expect(readiness(defaults,'https://chromewebstore.google.com/',allSites)).toBe('unsupported')
+})
+
+test('popup readiness rejects chat home pages even when the host is granted', () => {
+  const grant = ['https://chatgpt.com/*']
+  expect(readiness(defaults,'https://chatgpt.com/',grant)).toBe('unsupported')
+  expect(readiness(defaults,'https://chatgpt.com/c/synthetic',grant)).toBe('ready')
+})
 
 test('exclusion and pause win over remembered and broad site grants', () => {
   const url = 'https://a.invalid:8888/private?q=hidden'

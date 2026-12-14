@@ -50,7 +50,7 @@ await exercise(async ({page,context,root,sink}) => {
   // A reader may explicitly rebind one detached passage to the surviving text.
   const card = page.locator('article').filter({has:page.locator('.missing')}).first()
   const label = process.env.LAB_LOCALE === 'ja-JP' ? '再接続' : 'Reconnect'
-  assert.ok((await card.locator('.missing').textContent()).includes(label))
+  assert.ok((await card.locator('.missing').textContent()).toLowerCase().includes(label.toLowerCase()))
   await site.evaluate(() => {
     const node = document.querySelectorAll('p')[2].firstChild
     getSelection().setBaseAndExtent(node,2,node,4)

@@ -18,7 +18,7 @@ export function libraryTest(test) {
     await page.click('#apply')
     await page.waitForFunction(()=>document.querySelector('#records').options.length===12)
     await page.goto(root+'access.html')
-    const [view] = await Promise.all([context.waitForEvent('page'),page.locator('#footer button').nth(1).click()])
+    const [view] = await Promise.all([context.waitForEvent('page'),page.locator('#footer button').first().click()])
     await view.waitForURL(root+'library.html')
     await view.waitForSelector('article')
     await test(view,context,page)

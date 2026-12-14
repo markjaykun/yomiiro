@@ -32,3 +32,8 @@ export function group(title: string) {
   box.append(el('summary',title))
   return box
 }
+export function label(text:string,field:HTMLElement) {
+  const container = el('label',text)
+  container.append(field)
+  return container
+}

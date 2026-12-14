@@ -16,18 +16,18 @@ export function templates(c:Catalog) {
     ...c.of('prompt')]
 }
 export function settings(c:Catalog,commit:Commit) {
-  modal(t('Study settings','学習設定'))
+  const {body:content,open} = modal(t('Study settings','学習設定'))
   const old = c.of('preferences')[0]
   const language = input('text',old?.responseLanguage || navigator.language)
   const guidance = el('textarea')
   guidance.value = old?.guidance ?? ''
-  dialog.append(label(t('AI response language','回答言語'),language),label(t('Global guidance','共通指示'),guidance),
+  content.append(label(t('AI response language','回答言語'),language),label(t('Global guidance','共通指示'),guidance),
     button(t('Save settings','設定を保存'),() => commit(rows => organize(rows,{
       op:'settings',language:old?.language ?? (navigator.language.startsWith('ja') ? 'ja':'en'),
       responseLanguage:language.value,guidance:guidance.value,
     }))),el('h3',t('Custom templates','カスタムテンプレート')))
   const list = c.of('prompt')
-  const pick = dropdown(dialog,t('Template','テンプレート'),[['',t('Create new','新規作成')],...list.map(p => [p.id,p.name])])
+  const pick = dropdown(content,t('Template','テンプレート'),[['',t('Create new','新規作成')],...list.map(p => [p.id,p.name])])
   const name = input('text')
   const body = el('textarea')
   body.rows = 4
@@ -42,8 +42,9 @@ export function settings(c:Catalog,commit:Commit) {
     body.value = selected?.instruction ?? ''
     remove.disabled = !selected
   }
-  dialog.append(label(t('Name','名前'),name),label(t('Instructions','指示'),body),
+  content.append(label(t('Name','名前'),name),label(t('Instructions','指示'),body),
     line(button(t('Save template','テンプレートを保存'),() => commit(rows => organize(rows,{
       op:'prompt',id:pick.value || undefined,name:name.value,instruction:body.value,
-    }))),remove,button(t('Close','閉じる'),() => dialog.close())))
+    }))),remove))
+  open(line(button(t('Close','閉じる'),() => dialog.close())),language)
 }

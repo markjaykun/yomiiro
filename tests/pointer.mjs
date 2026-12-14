@@ -4,12 +4,26 @@ import assert from 'node:assert/strict'
 await exercise(async ({ page, context, root, sink }) => {
   await page.goto(root + 'panel.html')
   const site = await context.newPage()
-  await site.setViewportSize({ width:600, height:360 })
+  await site.setViewportSize({ width:320, height:480 })
   sink.beginFixtureNavigation()
+  let quirks = false
   await site.route('https://fixture.invalid/', r => r.fulfill({ contentType:'text/html',
-    body:'<main style="margin:110px 50px;font:22px Georgia"><p>Try <b>tenant isolation</b> here.</p><p><b>Another example</b> for review.</p></main>' }))
+    body:quirks ? '<style>html{overflow:scroll;min-width:800px;min-height:900px}' +
+      '::-webkit-scrollbar{width:15px;height:15px}</style><p style="margin:215px 0 0 250px"><b>Edge</b></p>' :
+      '<!doctype html><style>html{overflow:scroll}::-webkit-scrollbar{width:15px;height:15px}</style>' +
+      '<main style="margin:215px 24px;font:18px Georgia"><p>Try <b>tenant isolation</b> here.</p><p><b>Another example</b> for review.</p></main>' }))
   await site.goto('https://fixture.invalid/')
-  await page.waitForSelector('h1')
+  await page.waitForSelector('.swatch')
+  const cdp = await context.newCDPSession(site)
+  const clickWidget = async pattern => {
+    const {root} = await cdp.send('DOM.getDocument',{depth:-1,pierce:true})
+    const find = (node, match) => match(node) ? node :
+      [...node.children ?? [],...node.shadowRoots ?? []].map(n => find(n,match)).find(Boolean)
+    const target = find(root,n => n.localName === 'button' && n.children?.some(c => pattern.test(c.nodeValue)))
+    assert.ok(target)
+    const {model:{content:q}} = await cdp.send('DOM.getBoxModel',{nodeId:target.nodeId})
+    await site.mouse.click((q[0]+q[4])/2,(q[1]+q[5])/2)
+  }
   const drag = async index => {
     const b = await site.locator('b').nth(index).boundingBox()
     await site.mouse.move(b.x+1,b.y+8)
@@ -21,15 +35,49 @@ await exercise(async ({ page, context, root, sink }) => {
   const first = await drag(0)
   const host = site.locator('html > div')
   const bar = await host.boundingBox()
-  assert.ok(bar && bar.x >= 0 && bar.y >= 0 && bar.x+bar.width <= 600 && bar.y+bar.height <= first.y)
-  // The six swatches use fixed 32px targets, 5px gaps and 6px padding.
-  await site.mouse.click(bar.x + 6 + 6*37 + 12,bar.y + 22)
-  await site.mouse.click(bar.x + 22,bar.y + 22)
+  const viewport = await site.evaluate(() => ({width:document.documentElement.clientWidth,height:document.documentElement.clientHeight}))
+  assert.ok(viewport.width < 320 && viewport.height < 480,'Expected classic scrollbars on both axes')
+  assert.ok(bar && bar.width === Math.min(420,viewport.width-16) &&
+    bar.x >= 8 && bar.y >= 8 && bar.x+bar.width <= viewport.width-8 && bar.y+bar.height <= viewport.height-8,
+  JSON.stringify({bar,first,viewport}))
+  await clickWidget(/Keep color|同じ色で続ける/)
+  await clickWidget(/Interesting idea|興味深い考え/)
   await site.waitForFunction(() => CSS.highlights.size === 1)
   assert.ok((await host.boundingBox()).y < first.y)
+  await site.keyboard.press('Shift+ArrowLeft')
+  assert.equal(await site.evaluate(() => CSS.highlights.size),1)
+  await site.locator('b').first().dblclick({position:{x:18,y:9}})
+  assert.equal(await site.evaluate(() => getSelection().toString()),'tenant')
+  assert.equal(await host.count(),1)
+  const current = () => page.evaluate(async () => chrome.runtime.sendMessage({
+    op:'panel', windowId:(await chrome.windows.getCurrent()).id,
+  }))
+  const firstMark = (await current()).rows.find(r => r.type === 'highlight')
   await drag(1)
-  await site.waitForFunction(() => CSS.highlights.size === 2)
+  await site.waitForFunction(() => [...CSS.highlights.values()].some(highlight =>
+    [...highlight].some(range => range.toString().includes('Another example'))))
+  const rows = (await current()).rows
+  assert.equal(rows.filter(r => r.type === 'highlight').length,2)
+  assert.equal(rows.find(r => r.type === 'segment' && r.highlight === firstMark.id).quote,'tenant isolation')
   await site.keyboard.press('Escape')
   assert.equal(await host.count(),0)
+  await site.locator('b').first().dblclick({position:{x:18,y:9}})
+  assert.equal(await site.evaluate(() => getSelection().toString()),'tenant')
+  assert.equal(await host.count(),1)
+  assert.equal(await site.evaluate(() => CSS.highlights.size),2)
+  quirks = true
+  await site.reload()
+  const viewportQuirks = await site.evaluate(() => ({
+    mode:document.compatMode, rootWidth:document.documentElement.clientWidth,
+    width:visualViewport.width,height:visualViewport.height,
+  }))
+  assert.equal(viewportQuirks.mode,'BackCompat')
+  assert.ok(viewportQuirks.rootWidth > 320 && viewportQuirks.width < 320 && viewportQuirks.height < 480)
+  await page.waitForSelector('.missing')
+  await drag(0)
+  const barQuirks = await host.boundingBox()
+  assert.ok(barQuirks && barQuirks.width === Math.min(420,viewportQuirks.width-16) &&
+    barQuirks.x >= 8 && barQuirks.y >= 8 && barQuirks.x+barQuirks.width <= viewportQuirks.width-8 &&
+    barQuirks.y+barQuirks.height <= viewportQuirks.height-8, JSON.stringify({barQuirks,viewportQuirks}))
   console.log('PASS visible pointer toolbar, continuous color and Escape')
-},true)
+},true,false,true)

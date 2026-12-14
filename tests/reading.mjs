@@ -21,6 +21,20 @@ await exercise(async ({ page, context, root, sink }) => {
   const ready = () => page.waitForSelector('#content h1')
   await ready()
   assert.equal(await page.getAttribute('html','lang'),process.env.LAB_LOCALE === 'ja-JP' ? 'ja':'en')
+  for (const width of [320,360,420,1280]) {
+    await page.setViewportSize({width,height:700})
+    for (const media of [{colorScheme:'light'},{colorScheme:'dark'},{forcedColors:'active'}]) {
+      await page.emulateMedia(media)
+      const layout = await page.locator('.swatch').first().evaluate(button => ({
+        width:document.documentElement.scrollWidth, height:button.getBoundingClientRect().height,
+        columns:getComputedStyle(button.parentElement).gridTemplateColumns.split(' ').length,
+      }))
+      assert.equal(layout.width,width)
+      assert.ok(layout.height >= 44)
+      assert.equal(layout.columns,width < 400 ? 2 : 3)
+    }
+  }
+  await page.emulateMedia({colorScheme:'light',forcedColors:'none'})
   const initial = await send()
   assert.equal(initial.rows.length,6)
   await choose(0,16)
@@ -31,13 +45,27 @@ await exercise(async ({ page, context, root, sink }) => {
   const status = { op:'status',ids:[owner.id],status:'understood' }
   assert.equal(await send(status,initial.version),false)
   const previous = await page.locator('article').elementHandle()
-  await page.locator('article select').last().selectOption('understood')
+  await page.locator('article summary').click()
+  await page.locator('article select[id^=status-]').selectOption('understood')
   await page.waitForFunction(node => !node.isConnected,previous)
-  assert.equal(await page.locator('article select').last().inputValue(),'understood')
+  assert.equal(await page.locator('article select[id^=status-]').inputValue(),'understood')
+  await page.locator('#continue').waitFor()
   const privateText = 'PRIVATE-NOTE <img src=https://fixture.invalid/private>'
+  await page.locator('article button[id^=note-]').click()
+  assert.equal(await page.locator('article textarea').evaluate(field => field === document.activeElement),true)
+  await page.getByRole('button',{name:/^Cancel$|^キャンセル$/}).click()
+  assert.equal(await page.locator('article button[id^=note-]').evaluate(b => b === document.activeElement),true)
+  await page.locator('article button[id^=note-]').press('Enter')
   await page.locator('article textarea').first().fill(privateText)
-  await page.locator('article textarea + div button').first().click()
-  await wait('article textarea',2)
+  const draft = await page.locator('article textarea').elementHandle()
+  await draft.evaluate(field => field.setSelectionRange(2,7))
+  await site.evaluate(() => document.body.append(document.createElement('p')))
+  await page.waitForFunction(node => !node.isConnected,draft)
+  assert.deepEqual(await page.locator('article textarea').evaluateAll(fields => fields.map(field =>
+    [field.value,field === document.activeElement,field.selectionStart,field.selectionEnd])),
+  [[privateText,true,2,7]])
+  await page.locator('article button[id^=save-note-]').press('Enter')
+  await wait('article .passage-note')
   assert.equal(await page.locator('article img').count(),0)
   assert.doesNotMatch(await site.content(),/PRIVATE-NOTE|Unclear|疑問/)
   const annotated = await send()
@@ -54,7 +82,7 @@ await exercise(async ({ page, context, root, sink }) => {
   const converted = await send()
   assert.equal(converted.rows.find(r => r.type === 'note').highlight,undefined)
   assert.equal(await send({ op:'undo' },converted.version),true)
-  await wait('article textarea',2)
+  await wait('article .passage-note')
   await choose(2,8)
   await page.locator('.swatch').first().click()
   await wait('article',2)
@@ -76,6 +104,7 @@ await exercise(async ({ page, context, root, sink }) => {
     document.body.append(long)
   })
   await wait('.missing')
+  assert.equal(await page.locator('#continue').count(),0)
   assert.equal((await send()).rows.find(r => r.type === 'note').text,privateText)
   assert.equal(await site.evaluate(() => CSS.highlights.size),0)
   await site.evaluate(() => document.querySelectorAll('p')[1].remove())
@@ -90,9 +119,12 @@ await exercise(async ({ page, context, root, sink }) => {
   assert.equal(await send({ op:'capture',tag:owner.tag,reconnect:owner.id },stale.version),true)
   await wait('.missing',0)
   await site.waitForFunction(() => CSS.highlights.size === 1)
+  await page.locator('article button[id^=note-]').first().click()
+  await page.locator('article textarea').fill('Draft for this route only')
   await site.evaluate(() => history.pushState({},'','/other?secret=1'))
   await wait('article',0)
   await ready()
+  assert.equal(await page.locator('textarea[id^=draft-]').count(),0)
   assert.equal(await send(status,stale.version),false)
   assert.equal((await send()).rows.some(r => r.type === 'note'),false)
   assert.equal(await site.evaluate(() => CSS.highlights.size),0)

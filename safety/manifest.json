@@ -20,6 +20,9 @@
   "action": {
     "default_popup": "access.html"
   },
+  "commands": {
+    "_execute_action": {}
+  },
   "background": {
     "service_worker": "broker.js"
   },

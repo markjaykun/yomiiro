@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { conversation } from '../reading/conversation'
+
 z.config({ jitless: true })
 
 export const allSites = ['https://*/*']
@@ -38,6 +40,20 @@ export const policySchema = z.strictObject({
 export type Policy = z.infer<typeof policySchema>
 export const defaults: Policy = { paused: false, excluded: [] }
 
+export function readiness(policy: Policy, url: string, grants: string[]) {
+  const host = pattern(url)
+  if (policy.paused) return 'paused'
+  if (host && policy.excluded.includes(host)) return 'excluded'
+  const parsed = URL.parse(url)
+  const hostname = parsed?.hostname.replace(/\.$/, '')
+  if (!host || hostname === 'chromewebstore.google.com' ||
+      (hostname === 'chrome.google.com' && /^\/webstore(?:\/|$)/.test(parsed!.pathname))) return 'unsupported'
+  if (host === files && (parsed?.host || !/\.html?$/i.test(parsed?.pathname ?? ''))) return 'unsupported'
+  if (conversation(url) === null) return 'unsupported'
+  if (allowed(policy,url,grants)) return 'ready'
+  return host === files ? 'local' : 'ungranted'
+}
+
 export function allowed(policy: Policy, url: string, grants: string[]) {
   const host = pattern(url)
   if (!host || policy.paused || policy.excluded.includes(host)) return false
@@ -46,9 +62,10 @@ export function allowed(policy: Policy, url: string, grants: string[]) {
   ))
 }
 
-const empty = (name: 'status' | 'temporary' | 'reset' | 'revokeGrants') => z.strictObject({ op: z.literal(name) })
+const empty = (name: 'status' | 'temporary' | 'reset' | 'revokeGrants' | 'singleKey') => z.strictObject({ op: z.literal(name) })
 export const commands = z.union([
   empty('status'), empty('temporary'), empty('reset'), empty('revokeGrants'),
+  empty('singleKey'), z.strictObject({ op: z.literal('setSingleKey'), value: z.boolean() }),
   z.strictObject({ op: z.literal('pause'), value: z.boolean() }),
   z.strictObject({ op: z.literal('exclude'), host: site, value: z.boolean() }),
   z.strictObject({ op: z.literal('revoke'), host: z.union([site, z.literal('all')]) }),

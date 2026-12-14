@@ -32,6 +32,13 @@ for (const granted of [false, true]) {
         const popup = chrome.extension.getViews({ type: 'popup' })[0]
         return popup.document.querySelectorAll('#options button').length > 0
       }), true)
+      assert.match(await page.evaluate(() => {
+        const popup = chrome.extension.getViews({ type:'popup' })[0]
+        return popup.document.querySelector('#options button').textContent
+      }),/Open library|ライブラリを開く/)
+      // Programmatic opening has no activeTab gesture, so the popup cannot infer the site.
+      assert.equal(await page.evaluate(() =>
+        chrome.extension.getViews({type:'popup'})[0].document.getElementById('site').hidden),true)
       console.log('PASS no initial site grant and working toolbar popup')
       return
     }

@@ -16,14 +16,18 @@ function install() {
   let hidden = false
   const names: string[] = []
   const sheet = new CSSStyleSheet()
-  const selection = () => {
-    try { return selected(blocksForPage()) } catch { return null }
+  const selection = (range?:Range) => {
+    if (document.hidden) return null
+    try { return selected(blocksForPage(),range) } catch { return null }
   }
-  const bar = toolbar(async index => {
+  const bar = toolbar(async (index,bare) => {
     const id = crypto.randomUUID()
     ticket = { id, index, selection: JSON.stringify(selection()), expires: Date.now() + 3000 }
-    return chrome.runtime.sendMessage({ op: 'swatch', ticket: id, version })
-  }, () => !!selection())
+    return chrome.runtime.sendMessage({ op: 'swatch', ticket: id, version,bare })
+  }, range => {
+    const span = selection(range)
+    return span ? JSON.stringify(span) : null
+  })
   function erase() {
     for (const name of names.splice(0)) CSS.highlights.delete(name)
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s !== sheet)
@@ -39,7 +43,14 @@ function install() {
       const name = 'ym-' + crypto.randomUUID()
       CSS.highlights.set(name,new Highlight(range))
       names.push(name)
-      rules.push('::highlight(' + name + '){background-color:' + color + 'a8;text-decoration:underline}')
+      const [r,g,b] = color.slice(1).match(/../g)!.map(hex => {
+        const value = parseInt(hex,16)/255
+        return value <= .04045 ? value/12.92 : ((value+.055)/1.055)**2.4
+      })
+      const ink = .2126*r! + .7152*g! + .0722*b! > .179 ? '#000' : '#fff'
+      rules.push('::highlight(' + name + '){background-color:' + color +
+        ';color:' + ink + ';text-decoration:underline}@media(forced-colors:active){::highlight(' +
+        name + '){background-color:transparent;color:CanvasText;text-decoration:underline}}')
     }
     sheet.replaceSync(rules.join(''))
     document.adoptedStyleSheets = [...document.adoptedStyleSheets,sheet]
@@ -60,8 +71,8 @@ function install() {
     },120)
   }
   const observer = new MutationObserver(records => {
-    if (records.some(r => r.target !== bar.host && (r.type !== 'childList' ||
-      [...r.addedNodes,...r.removedNodes].some(n => n !== bar.host)))) refresh()
+    if (records.some(r => r.target !== bar.host && r.target !== bar.statusHost && (r.type !== 'childList' ||
+      [...r.addedNodes,...r.removedNodes].some(n => n !== bar.host && n !== bar.statusHost)))) refresh()
   })
   observer.observe(document.documentElement, { subtree:true, childList:true, characterData:true,
     attributes:true, attributeFilter:['hidden','inert','aria-hidden','contenteditable','class','style','src','srcdoc','sandbox'] })
@@ -109,9 +120,9 @@ function install() {
       }
       case 'render':
         version = task.version
-        if (window === top) bar.set(task.palette)
+        if (window === top) bar.set(task.palette,task.singleKey)
         paint(task.marks)
-        return true
+        return { hidden }
       case 'hide': hidden = task.value; erase(); return true
       case 'jump': {
         const range = rangeAt(blocksForPage(),task.start,task.end)

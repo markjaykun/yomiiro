@@ -10,12 +10,12 @@ export function tools(c:Catalog,commit:Commit) {
   const save = (cmd:Edit) => commit(rows => organize(rows,cmd))
   const close = () => button(t('Close','閉じる'),() => dialog.close())
   const collections = button(t('Collections','コレクション'),() => {
-    modal(t('Collections','コレクション'))
+    const {body,open} = modal(t('Collections','コレクション'))
     const list = c.collections.map(g => [g.id,g.name])
-    const chosen = dropdown(dialog,t('Edit','編集'),[['',t('New collection','新しいコレクション')],...list])
+    const chosen = dropdown(body,t('Edit','編集'),[['',t('New collection','新しいコレクション')],...list])
     const name = input('text')
-    dialog.append(label(t('Name','名前'),name))
-    const parent = dropdown(dialog,t('Parent','親'),[['',t('None','なし')],...list])
+    body.append(label(t('Name','名前'),name))
+    const parent = dropdown(body,t('Parent','親'),[['',t('None','なし')],...list])
     const remove = button(t('Remove collection','コレクションを削除'),() => {
       if (chosen.value && confirm(t('Remove this collection? Documents stay in the library.',
         'コレクションを削除しますか？文書は残ります。'))) return save({op:'remove',id:chosen.value})
@@ -27,12 +27,12 @@ export function tools(c:Catalog,commit:Commit) {
       parent.value = old?.parent ?? ''
       remove.disabled = !old
     }
-    dialog.append(line(button(t('Save collection','保存'),() => save({
+    open(line(button(t('Save collection','保存'),() => save({
       op:'collection',id:chosen.value || undefined,name:name.value,parent:parent.value || undefined,
     })),remove,close()))
   })
   const tags = button(t('Tags','タグ'),() => {
-    modal(t('Tags','タグ'))
+    const {body,open} = modal(t('Tags','タグ'))
     const counts:Record<string,number> = {}
     for (const {tag} of c.entries) counts[tag.id] = (counts[tag.id] ?? 0)+1
     const editor = tagEditor({version:'',site:'',rows:[...c.tags.values()],live:{},counts,undo:false,incomplete:false},
@@ -41,7 +41,8 @@ export function tools(c:Catalog,commit:Commit) {
           await commit(rows => edit(rows,'',cmd,document.documentElement.lang === 'ja'))
       })
     editor.open = true
-    dialog.append(editor,close())
+    body.append(editor)
+    open(line(close()))
   })
   return [collections,tags]
 }

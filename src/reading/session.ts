@@ -27,6 +27,7 @@ export const action = z.union([change,
 ])
 export type Frame = {
   url: string, page?:number, embedded?:string, identity?: string, kind?: 'local' | 'pdf', binding: string, check: () => Promise<void>, ask: (task: Task) => Promise<unknown>
+  documentBinding: string
 }
 let undo: { binding: string, revision: string, rows: Row[], expires: number } | undefined
 let expiry: ReturnType<typeof setTimeout> | undefined
@@ -35,9 +36,9 @@ export function forget() { undo = undefined; clearTimeout(expiry) }
 export const missing = new Set<string>()
 export const updates = new BroadcastChannel('library-revision')
 
-export async function session(frame: Frame) {
+export async function session(frame: Frame, singleKey = false) {
   const snapshot = await read()
-  const ja = chrome.i18n.getUILanguage().startsWith('ja')
+  const ja = navigator.language.startsWith('ja')
   const thread = conversation(frame.url)
   requireValid(thread !== null)
   const identity = frame.identity ?? await digest(thread ?? frame.url)
@@ -63,16 +64,19 @@ export async function session(frame: Frame) {
       const span = live.get(part.id)
       return span ? [{ start: span.start, end: span.end, color: colors.get(index.get(part.highlight)!)! }] : []
     })
-    requireValid(await frame.ask({ op: 'render', version, marks, palette: palette.map(t => ({
-      color: t.color, key: t.shortcut?.match(/^[0-9a-z]$/)?.[0],
-    })) }))
+    const painted = await frame.ask({ op: 'render', version, marks, singleKey, palette: palette.map(t => ({
+      name: t.name, color: t.color, key: singleKey ? t.shortcut?.match(/^[0-9a-z]$/)?.[0] : undefined,
+    })) })
+    requireValid(painted)
     await frame.check()
     for (const part of visible) {
       if (live.has(part.id)) missing.delete(part.id)
       else missing.add(part.id)
     }
     const included = (id:string) => !frame.page || onPage.has(id)
-    return { version, embedded:frame.embedded, site: new URL(frame.url).host, undo: canUndo(), counts,
+    return { version, binding:await digest(JSON.stringify([frame.documentBinding,identity])), singleKey,
+      hidden:typeof painted === 'object' && 'hidden' in painted && painted.hidden === true,
+      embedded:frame.embedded, site: new URL(frame.url).host, undo: canUndo(), counts,
       rows: rows.filter(r => r.type === 'tag' || (r.type === 'segment' && index.has(r.highlight) && included(r.highlight)) ||
         (r.type === 'note' && r.document === document && (!r.highlight || included(r.highlight))) ||
         (r.type === 'highlight' && r.document === document && included(r.id))),

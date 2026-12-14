@@ -13,6 +13,7 @@ await exercise(async ({ page, context, root, sink }) => {
   })
   const snapshot = page.getByRole('button',{name:/Save snapshot|本文を保存/})
   const source = page.getByRole('button',{name:/Save title|タイトルとリンク/})
+  await page.locator('#page-tools > summary').click()
   await snapshot.waitFor()
   async function records() {
     return page.evaluate(async () => {

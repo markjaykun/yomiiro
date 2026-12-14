@@ -40,6 +40,15 @@ await exercise(async ({ page, context, root, sink }) => {
   })
   assert.deepEqual(forged,[false,false])
   await site.evaluate(() => {
+    const text = document.querySelector('p').firstChild
+    getSelection().setBaseAndExtent(text,0,text,1)
+  })
+  await site.keyboard.press('Control+Shift+ArrowRight')
+  assert.equal(await site.evaluate(() => getSelection().toString()),'Try')
+  assert.equal(await site.locator('html > div').count(),1)
+  await site.keyboard.press('Control+1')
+  assert.deepEqual(await count(),[])
+  await site.evaluate(() => {
     const text = document.querySelector('b').firstChild
     getSelection().setBaseAndExtent(text,0,text,text.length)
     document.dispatchEvent(new KeyboardEvent('keydown',{ key:'2', bubbles:true }))
@@ -53,6 +62,20 @@ await exercise(async ({ page, context, root, sink }) => {
   assert.equal(rows.find(r => r.id === mark.tag).shortcut,'2')
   assert.equal(rows.find(r => r.type === 'segment').quote,'tenant isolatio')
   assert.doesNotMatch(JSON.stringify(rows),/DO-NOT-KEEP|HIDDEN-CANARY|fixture.invalid/)
+  assert.equal(await control({ op:'singleKey' }),true)
+  assert.equal(await control({ op:'setSingleKey',value:false }),true)
+  assert.equal(await control({ op:'singleKey' }),false)
+  await site.waitForFunction(() => CSS.highlights.size === 1)
+  await site.evaluate(() => {
+    const text = document.querySelector('p').firstChild
+    getSelection().setBaseAndExtent(text,0,text,3)
+  })
+  await site.keyboard.press('Shift+ArrowRight')
+  await site.keyboard.press('1')
+  assert.equal((await count()).filter(r => r.type === 'highlight').length,1)
+  await site.keyboard.press('Tab')
+  await site.keyboard.press('Enter')
+  await site.waitForFunction(() => CSS.highlights.size === 2)
   await control({ op:'pause',value:true })
   await site.waitForFunction(() => CSS.highlights.size === 0)
   console.log('PASS trusted shortcut, inert page input, no browsing log, no hidden canaries, pause teardown')

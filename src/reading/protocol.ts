@@ -2,11 +2,11 @@ import type { Probe } from './anchors'
 import type { Change } from './library'
 import type { Row } from '../library/records'
 
-export type Swatch = { color: string, key?: string }
+export type Swatch = { name: string, color: string, key?: string }
 export type Paint = { start: number, end: number, color: string }
 export type Task =
   | { op: 'locate', nonce: string, probes: Probe[] }
-  | { op: 'render', marks: Paint[], palette: Swatch[], version: string }
+  | { op: 'render', marks: Paint[], palette: Swatch[], version: string, singleKey: boolean }
   | { op: 'fingerprint' | 'selection' | 'snapshot' | 'title' }
   | { op: 'claim', ticket: string }
   | { op: 'jump', start: number, end: number }
@@ -22,7 +22,8 @@ export type Action = Change
 
 export type View = {
   version: string, embedded?:string, site: string, rows: Row[], live: Record<string, number>,
-  counts: Record<string, number>, undo: boolean, incomplete: boolean
+  counts: Record<string, number>, undo: boolean, incomplete: boolean,
+  binding?: string, hidden?: boolean, singleKey?: boolean
 }
 
 declare global {

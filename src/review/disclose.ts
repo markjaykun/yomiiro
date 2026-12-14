@@ -8,7 +8,7 @@ type Selection = {
 }
 
 export function disclose(c:Catalog,s:Selection) {
-  modal(t('Review an export','出力を確認'))
+  const {body,open} = modal(t('Review an export','出力を確認'))
   const fields = el('div')
   const ready = el('div')
   ready.setAttribute('aria-live','polite')
@@ -128,5 +128,6 @@ export function disclose(c:Catalog,s:Selection) {
   const show = button(t('Preview exact text','出力をプレビュー'),preview)
   show.id = 'preview'
   show.className = 'primary'
-  dialog.append(fields,line(show,button(t('Cancel','キャンセル'),() => dialog.close())),ready)
+  body.append(fields,ready)
+  open(line(show,button(t('Cancel','キャンセル'),() => dialog.close())),target,true)
 }

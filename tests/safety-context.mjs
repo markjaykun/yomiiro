@@ -18,8 +18,8 @@ async function formFlags(proxy) {
   } finally { await browser.close() }
 }
 
-export async function exercise(test, granted = false, formFixture = false) {
-  return launch(test,granted,formFixture,'')
+export async function exercise(test, granted = false, formFixture = false, classicScrollbars = false) {
+  return launch(test,granted,formFixture,'',classicScrollbars)
 }
 
 export async function exerciseRestarts(...steps) {
@@ -29,7 +29,7 @@ export async function exerciseRestarts(...steps) {
   } finally { await rm(profile,{recursive:true,force:true,maxRetries:3}) }
 }
 
-async function launch(test,granted,formFixture,profile) {
+async function launch(test,granted,formFixture,profile,classicScrollbars = false) {
   const sink = await startSink()
   let context, scratch
   try {
@@ -54,6 +54,7 @@ async function launch(test,granted,formFixture,profile) {
     context = await chromium.launchPersistentContext(profile, {
       channel: 'chromium', executablePath: process.env.CHROME_PATH,
       locale: process.env.LAB_LOCALE ?? 'en-US', headless: true,
+      ignoreDefaultArgs: classicScrollbars ? ['--hide-scrollbars'] : undefined,
       args: ['--disable-extensions-except=' + path, '--load-extension=' + path,
         // Chrome's form classifier can contact Autofill even on a page emulating offline mode.
         ...(formFixture ? await formFlags({ server: sink.url }) : [])],

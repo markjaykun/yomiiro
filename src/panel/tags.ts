@@ -43,12 +43,16 @@ export function tagEditor(view: View, save: Save) {
       const key = shortcut.value.trim().toLowerCase()
       if (!name.value.trim() || !/^#[0-9a-f]{6}$/i.test(hex.value) || !order.value || !order.checkValidity() ||
           (key && (!/^[a-z0-9]$/.test(key) || palette.some(r => r.id !== tag?.id && r.shortcut === key)))) {
-        return alert(t('Check name, hex color, position and unique shortcut.','名前、色、位置、ショートカットの重複を確認してください。'))
+        error.textContent = t('Check name, hex color, position and unique shortcut.','名前、色、位置、ショートカットの重複を確認してください。')
+        return
       }
       if (count && !confirm(impact(count) + t('\nUpdate this tag?','\n変更しますか？'))) return
       return save({ op:'tag',id:tag?.id,name:name.value,color:hex.value,description:description.value,
         instruction:instruction.value,shortcut:key || undefined,order:order.valueAsNumber-1,archived:archived.checked })
     }))
+    const error = el('small')
+    error.setAttribute('role','status')
+    fields.append(error)
     if (!tag || palette.length === 1) return
     const options = palette.filter(r => !r.archived && r.id !== tag.id)
     const replacement = select(t('Reassign','移動先'),[['',t('Choose tag','タグを選択')],...options.map(r => [r.id,r.name])])

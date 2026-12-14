@@ -48,10 +48,13 @@ export function scan(ignore?: Element, root = document.body, chat = false) {
   return blocks
 }
 
-export function selected(blocks: Run[]): Span | null {
-  const selection = getSelection()
-  if (!selection || selection.isCollapsed || selection.rangeCount !== 1) return null
-  const range = selection.getRangeAt(0)
+export function selected(blocks: Run[], range?: Range): Span | null {
+  if (!range) {
+    const selection = getSelection()
+    if (!selection || selection.rangeCount !== 1) return null
+    range = selection.getRangeAt(0)
+  }
+  if (range.collapsed) return null
   for (const { nodes, text, offset } of blocks) {
     if (!nodes.includes(range.startContainer as Text) || !nodes.includes(range.endContainer as Text)) continue
     const index = (node: Node, n: number) => nodes.slice(0,nodes.indexOf(node as Text)).reduce((i,t) => i+t.length,n)
