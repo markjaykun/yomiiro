@@ -17,3 +17,7 @@ The last command validates the manifest and license notices and compares two cle
 For browser tests use Chrome for Testing. Set `CHROME_FLOOR_PATH` and `CHROME_STABLE_PATH` to the full executable paths for the versions in `tests/matrix.mjs`. Set `CHROME_PATH` to the stable executable and `STRICT_PROXY=1`. Run `npm run check` for the lab and `npm run test:phase5` for the preview. Never use a personal browser profile.
 
 Run `npm run check:dependencies` for registry audits, signature checks and version checks. Explain changes to package locks, permissions, storage formats, security boundaries or third-party notices. Document remaining risks and tests you could not run.
+
+## Maintainer release preview
+
+Run `npm ci --prefix tools/release --ignore-scripts` and `node tools/release/check.mjs` to test version updates offline after installation. On clean, protected main, `node tools/release/run.mjs` uses GitHub CLI authentication to preview changes. Only an authorized maintainer should add `--draft` to open or update a draft pull request. Publication is a separate manual decision.

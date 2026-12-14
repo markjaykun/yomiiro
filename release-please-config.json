@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.12.0/schemas/config.json",
+  "bootstrap-sha": "a920ef87ce72f914108add07a9d8c62d50a8e4e7",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "include-component-in-tag": false,
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true,
+      "draft-pull-request": true,
+      "skip-github-release": true,
+      "extra-files": [
+        { "type": "json", "path": "safety/manifest.json", "jsonpath": "$.version" }
+      ]
+    }
+  }
+}

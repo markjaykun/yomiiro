@@ -1,0 +1,46 @@
+import { readFileSync, existsSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { Manifest } from 'release-please'
+
+const path = name => new URL('../../'+name,import.meta.url)
+const read = name => readFileSync(path(name),'utf8')
+const json = name => JSON.parse(read(name))
+const current = json('safety/manifest.json')
+const base = json('release-please-config.json')['bootstrap-sha']
+assert.equal(json('package.json').private,true)
+assert.equal(json('package.json').version,current.version)
+assert.equal(json('package-lock.json').packages[''].version,current.version)
+assert.equal(json('.release-please-manifest.json')['.'],current.version)
+
+// Exercise the actual pinned strategy offline, without a token or any write API.
+const github = {
+  repository:{owner:'example',repo:'yomiiro',defaultBranch:'main'},
+  getFileJson:async name => json(name),
+  getFileContentsOnBranch:async name => ({parsedContent:read(name)}),
+  async *releaseIterator() {},
+  async *tagIterator() {},
+  async *mergeCommitIterator() {
+    yield {sha:'a'.repeat(40),message:'fix: synthetic reading regression',files:['src/example.ts']}
+    yield {sha:base,message:'chore: historical boundary',files:['README.md']}
+  },
+}
+const manifest = await Manifest.fromManifest(github,'main')
+const proposals = await manifest.buildPullRequests()
+assert.equal(proposals.length,1)
+const [pr] = proposals
+assert.equal(pr.draft,true)
+const changes = new Map()
+for (const {path:name,updater,createIfMissing} of pr.updates) {
+  if (existsSync(path(name)) || createIfMissing)
+    changes.set(name,updater.updateContent(existsSync(path(name)) ? read(name) : undefined))
+}
+const next = JSON.parse(changes.get('safety/manifest.json'))
+const [major,minor,patch] = current.version.split('.').map(Number)
+assert.equal(next.version,[major,minor,patch+1].join('.'))
+assert.deepEqual(next,{...current,version:next.version})
+for (const name of ['package.json','package-lock.json'])
+  assert.equal(JSON.parse(changes.get(name)).version,next.version)
+assert.equal(JSON.parse(changes.get('.release-please-manifest.json'))['.'],next.version)
+assert.match(changes.get('CHANGELOG.md'),/synthetic reading regression/)
+assert.equal(json('release-please-config.json').packages['.']['skip-github-release'],true)
+console.log('PASS offline draft PR, changelog and synchronized versions',next.version)
