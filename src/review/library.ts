@@ -1,3 +1,4 @@
+import { t,uiLocale } from '../copy'
 import { meta } from '../reading/edit'
 import { digest } from '../reading/anchors'
 import { modal } from './ui'
@@ -11,7 +12,7 @@ import { read, replace, type Snapshot } from '../library/database'
 import { catalog, type Catalog, type Filter } from './catalog'
 import { clearFilters,kinds,searchLabel,showFilters } from './filters'
 import { dailyReview } from './daily-ui'
-import { byId,button,dialog,el,input,label,line,statusNames,t,title } from './ui'
+import { byId,button,dialog,el,input,label,line,statusNames,title } from './ui'
 import { statuses } from '../reading/library'
 import type { Row } from '../library/records'
 
@@ -22,10 +23,10 @@ const nav = byId('views')
 const actions = byId('actions')
 const heading = document.querySelector('h1')!
 const routes = [
-  ['recent',t('Recent','最近の文書')],['marks',t('All highlights','全ハイライト')],
-  ['queue',t('Review queue','復習待ち')],['docs',t('Documents','文書')],
-  ['understood',t('Understood','理解済み')],['detached',t('Detached','未接続')],
-  ['archived',t('Archive','保管済み')],['current',t('Current document','現在の文書')],
+  ['recent',t('recent')],['marks',t('allHighlights')],
+  ['queue',t('reviewQueue')],['docs',t('documents')],
+  ['understood',t('understood')],['detached',t('detached')],
+  ['archived',t('archive')],['current',t('currentDocument')],
 ] as const
 type Route = typeof routes[number][0]
 let state:Snapshot
@@ -72,8 +73,7 @@ const captureCommit = (before = state):Commit => async (build,onError) => {
     return true
   } catch {
     if (onError) onError()
-    else alert(t('Check for missing values, cycles, storage limits or stale data. Reload to retry.',
-      '入力、循環参照、容量、変更の競合を確認し、再読み込みしてください。'))
+    else alert(t('checkForMissingValuesCycles'))
     return false
   } finally {
     saving = false
@@ -84,13 +84,13 @@ const captureCommit = (before = state):Commit => async (build,onError) => {
 
 function manual() {
   const commit = captureCommit()
-  const {body,open} = modal(t('New document note','新しい文書メモ'))
+  const {body,open} = modal(t('newDocumentNote'))
   const name = input('text')
   name.maxLength = 512
   const note = el('textarea')
   note.maxLength = 131072
   note.rows = 6
-  const save = button(t('Save locally','ローカルに保存'),async () => {
+  const save = button(t('saveLocally'),async () => {
     if (!note.value.trim()) return note.focus()
     const doc = meta()
     const identity = await digest('manual:'+doc.id)
@@ -102,9 +102,9 @@ function manual() {
       byId('new-note').focus()
     }
   })
-  body.append(label(t('Optional title','タイトル（任意）'),name),
-    label(t('Paste or type text here','テキストを貼り付けるか入力してください'),note))
-  open(line(save,button(t('Cancel','キャンセル'),() => dialog.close())),note)
+  body.append(label(t('optionalTitle'),name),
+    label(t('pasteOrTypeTextHere'),note))
+  open(line(save,button(t('cancel'),() => dialog.close())),note)
 }
 
 function navigate(key:Route, doc?:string, focus = true) {
@@ -112,19 +112,19 @@ function navigate(key:Route, doc?:string, focus = true) {
   filter = doc ? {document:doc} : {}
   query.value = ''
   updateView()
-  results(reset() ? t('View changed; selection cleared.','表示を変更し、項目の選択を解除しました。') : '')
+  results(reset() ? t('viewChangedSelectionCleared') : '')
   if (focus) heading.focus()
 }
 
 const picker = el('select')
-const moreViews = t('More views','その他の表示')
+const moreViews = t('moreViews')
 const moreNav = el('details')
 const extra = el('div')
 extra.id = 'extra-views'
 moreNav.append(el('summary',moreViews),extra)
-nav.setAttribute('aria-label',t('View','表示'))
+nav.setAttribute('aria-label',t('view'))
 const viewGroup = el('optgroup')
-viewGroup.label = t('View','表示')
+viewGroup.label = t('view')
 const otherGroup = el('optgroup')
 otherGroup.label = moreViews
 picker.append(viewGroup,otherGroup)
@@ -138,14 +138,14 @@ for (const [index,[id,name]] of routes.entries()) {
 }
 nav.append(moreNav)
 picker.onchange = () => navigate(picker.value as Route)
-byId('view-picker').append(label(t('View','表示'),picker))
-document.querySelector('#management summary')!.textContent = t('Manage library','ライブラリの管理')
+byId('view-picker').append(label(t('view'),picker))
+document.querySelector('#management summary')!.textContent = t('manageLibrary')
 byId('manage').append(...tools(() => c,captureCommit),
-  button(t('Study settings','学習設定'),() => settings(c,captureCommit())),
-  button(t('Local recovery','ローカル復元'),() => chrome.tabs.create({url:'recovery.html'})))
-const create = button(t('New document note','新しい文書メモ'),manual)
+  button(t('studySettings'),() => settings(c,captureCommit())),
+  button(t('localRecovery'),() => chrome.tabs.create({url:'recovery.html'})))
+const create = button(t('newDocumentNote'),manual)
 create.id = 'new-note'
-const preview = button(t('Review export','出力を確認'),() => {
+const preview = button(t('reviewExport'),() => {
   if (!loading) disclose(c,{ selected,docs:chosenDocs,notes:chosenNotes,results:resultIds,current:source })
 })
 preview.id = 'export'
@@ -171,7 +171,7 @@ function updateView() {
 }
 
 function changeFilters() {
-  results(reset() ? t('Filters changed; selection cleared.','絞り込みを変更し、項目の選択を解除しました。') : '')
+  results(reset() ? t('filtersChangedSelectionCleared') : '')
 }
 
 function clear() {
@@ -183,8 +183,8 @@ function clear() {
 let resultCount = 0
 function counts(message = '') {
   const count = countSelected()
-  notice.textContent = [message,t(`${resultCount} results`,`${resultCount} 件`),
-    t(`${count} selected`,`${count} 件を選択中`)].filter(Boolean).join(' · ')
+  notice.textContent = [message,t('resultCount',{count:resultCount}),
+    t('selectedCount',{count})].filter(Boolean).join(uiLocale() === 'ja' ? ' · ' : ' ')
 }
 function bulkActions() {
   const docs = route === 'recent' || route === 'docs'
@@ -241,29 +241,29 @@ function results(message = '') {
       card.append(line(check(chosenDocs,d.id,title(d)),open,el('small',d.link ? new URL(d.link).host : kinds[d.kind])))
       const assigned = new Set(c.memberships.get(d.id)?.map(m => m.collection))
       card.append(el('p',c.collections.filter(g => assigned.has(g.id)).map(g => g.name).join(' · ')))
-      const remove = (id:string) => confirm(t('Permanently remove this saved data?','保存内容を削除しますか？')) &&
+      const remove = (id:string) => confirm(t('permanentlyRemoveThisSavedData')) &&
         commit(rows => organize(rows,{op:'remove',id}))
-      if (d.link || d.title) card.append(button(t('Forget title & URL','タイトルとリンクを削除'),() =>
+      if (d.link || d.title) card.append(button(t('forgetTitleUrl'),() =>
         commit(rows => organize(rows,{op:'unlink',id:d.id}))))
       for (const s of c.snapshots.get(d.id) ?? [])
-        card.append(button(t('Delete snapshot','本文を削除'),() => remove(s.id)))
+        card.append(button(t('deleteSnapshot'),() => remove(s.id)))
       for (const n of documentNotes.filter(n => n.document === d.id))
-        card.append(el('p',n.text),button(t('Delete note','メモを削除'),() => remove(n.id)))
+        card.append(el('p',n.text),button(t('deleteNote'),() => remove(n.id)))
       return card
     })
   } else {
     for (const { mark,source,segments,annotations,tag,missing } of marks) cards.push(() => {
       const card = el('article')
-      card.className = 'mark'
+      card.className = 'mark highlight-card'
       card.style.setProperty('--color',tag.color)
       const name = title(source)
-      const jump = button(t('Jump to open page','開いているページに移動'),async () => {
+      const jump = button(t('jumpToOpenPage'),async () => {
         if (!await chrome.runtime.sendMessage({op:'visit',id:mark.id}))
-          notice.textContent = t('Open the original page and grant access first.','元のページを開いてアクセスを許可してください。')
+          notice.textContent = t('openTheOriginalPageAnd')
       })
       card.append(line(check(selected,mark.id,`${tag.name} · ${name} · ${segments[0]?.quote.slice(0,80) ?? ''}`),el('strong',tag.name),el('small',name),
         el('small',statusNames[statuses.indexOf(mark.status)]),el('small',new Date(mark.updated).toLocaleDateString())))
-      if (missing) card.append(el('strong',t('Detached · Reconnect in the panel','未接続 · パネルで再接続')))
+      if (missing) card.append(el('strong',t('detachedReconnectInThePanel')))
       for (const s of segments) card.append(el('blockquote',s.quote))
       for (const n of annotations) {
         const p = el('p',n.text)
@@ -275,28 +275,26 @@ function results(message = '') {
     })
     for (const n of documentNotes) cards.push(() => {
       const card = el('article')
-      card.append(line(check(chosenNotes,n.id,t('Include note','メモを含める')),
-        el('strong',t('Document note','文書メモ'))),el('p',n.text))
+      card.append(line(check(chosenNotes,n.id,t('includeNote')),
+        el('strong',t('documentNote'))),el('p',n.text))
       return card
     })
   }
   if (!cards.length) {
-    if (route === 'current' && !source) content.append(el('p',t('No saved document is associated with this tab.',
-      'このタブに対応する保存済み文書がありません。')))
-    else if (!c.documents.length) content.append(el('h2',t('Your library is empty','ライブラリに保存された項目はありません')),
-      el('p',t('Save a highlight on a supported page, or add a document note.',
-        '対応ページでハイライトを保存するか、文書メモを追加してください。')))
+    if (route === 'current' && !source) content.append(el('p',t('noSavedDocumentIsAssociated')))
+    else if (!c.documents.length) content.append(el('h2',t('yourLibraryIsEmpty')),
+      el('p',t('saveAHighlightOnA')))
     else if (byId('chips').childElementCount) content.append(
-      el('p',t('No matches. Try clearing a filter.','一致する項目がありません。絞り込み条件を解除してみてください。')),
+      el('p',t('noMatchesTryClearingA')),
       button(clearFilters,() => { clear(); query.focus() }))
-    else content.append(el('p',t('No saved items in this view.','この表示に保存された項目はありません。')))
+    else content.append(el('p',t('noSavedItemsInThis')))
   }
   let offset = 0
   function more() {
     for (const build of cards.slice(offset,offset+50)) content.append(build())
     offset += 50
     if (cards.length > offset) {
-      const b = button(t('Show more','さらに表示'),() => { b.remove(); more() })
+      const b = button(t('showMore'),() => { b.remove(); more() })
       content.append(b)
     }
   }
@@ -317,7 +315,7 @@ async function load() {
   if (!state) {
     setAvailable(false)
     content.replaceChildren()
-    notice.textContent = t('Loading library…','ライブラリを読み込み中…')
+    notice.textContent = t('loadingLibrary')
   }
   try {
     const {snapshot,missing,origin} = await readLocal()
@@ -331,8 +329,8 @@ async function load() {
     if (serial !== generation) return
     setAvailable(false)
     review.show()
-    notice.textContent = t('Couldn’t load the library.','ライブラリを読み込めませんでした。')
-    const retry = button(t('Retry','再試行'),load)
+    notice.textContent = t('couldntLoadTheLibrary')
+    const retry = button(t('retry'),load)
     content.replaceChildren(retry)
   } finally {
     if (serial === generation) {
@@ -346,8 +344,8 @@ function setAvailable(available:boolean) {
   for (const id of ['tools','search','filter-panel','chips']) byId(id).hidden = !available
   if (!available) actions.hidden = true
 }
-byId('warning').textContent = t('Private preview · Use only synthetic data.','開発版 · テストデータ専用')
-document.title = t('Library','ライブラリ') + ' · Yomiiro'
+byId('warning').textContent = t('privatePreviewUseOnlySynthetic')
+document.title = t('library') + ' · Yomiiro'
 updateView()
 channels.onmessage = load
 void load()

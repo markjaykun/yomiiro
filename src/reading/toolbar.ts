@@ -1,3 +1,4 @@
+import { t, uiLocale } from '../copy'
 import type { Swatch } from './protocol'
 
 const editor = 'input,textarea,select,[contenteditable],[role="textbox"]'
@@ -5,25 +6,23 @@ const sameRange = (a:Range,b:Range) => a.compareBoundaryPoints(Range.START_TO_ST
   a.compareBoundaryPoints(Range.END_TO_END,b) === 0
 
 export function toolbar(save:(index:number,bare:boolean) => Promise<unknown>, identify:(range?:Range) => string | null) {
-  const ja = navigator.language.startsWith('ja')
-  const t = (en:string,jp:string) => ja ? jp : en
   const host = document.createElement('div')
+  host.lang = uiLocale()
   const shadow = host.attachShadow({ mode:'closed' })
   const statusHost = document.createElement('span')
+  statusHost.lang = host.lang
   statusHost.style.setProperty('all','initial','important')
   statusHost.style.setProperty('position','fixed','important')
   statusHost.style.setProperty('width','1px','important')
   statusHost.style.setProperty('height','1px','important')
   statusHost.style.setProperty('overflow','hidden','important')
   const status = document.createElement('span')
-  status.lang = ja ? 'ja' : 'en'
   status.setAttribute('role','status')
   statusHost.attachShadow({ mode:'closed' }).append(status)
   document.documentElement.append(statusHost)
   const bar = document.createElement('div')
-  bar.lang = status.lang
   bar.setAttribute('role','group')
-  bar.setAttribute('aria-label',t('Save highlight','ハイライトを保存'))
+  bar.setAttribute('aria-label',t('saveHighlight'))
   const css = new CSSStyleSheet()
   css.replaceSync(`
     :host {all:initial!important;position:fixed!important;z-index:2147483647!important}
@@ -111,8 +110,8 @@ export function toolbar(save:(index:number,bare:boolean) => Promise<unknown>, id
     more.hidden = true
     if (choosing || message || continuous >= 0) {
       const label = document.createElement('div')
-      label.textContent = message ?? (choosing ? t('Choose a tag to keep using','続けて使うタグを選択') :
-        t('Using ' + palette[continuous]!.name,palette[continuous]!.name + ' で連続保存中'))
+      label.textContent = message ?? (choosing ? t('chooseATagToKeep') :
+        t('usingTag',{name:palette[continuous]!.name}))
       bar.append(label)
     }
     let focus:HTMLButtonElement | undefined
@@ -133,12 +132,12 @@ export function toolbar(save:(index:number,bare:boolean) => Promise<unknown>, id
           hint.className = 'hint'
           hint.textContent = key
           b.append(hint)
-          b.setAttribute('aria-label',t(name + ', shortcut ' + key,name + '、ショートカット ' + key))
+          b.setAttribute('aria-label',t('tagWithShortcut',{name,key}))
         }
         if (i === focusIndex) focus = b
       })
       if (palette.length > 6 && continuous < 0) {
-        const toggle = button(scroll,t('More tags','その他のタグ'),() => {
+        const toggle = button(scroll,t('moreTags'),() => {
           more.hidden = !more.hidden
           toggle.setAttribute('aria-expanded',String(!more.hidden))
           position()
@@ -151,11 +150,11 @@ export function toolbar(save:(index:number,bare:boolean) => Promise<unknown>, id
     }
     const actions = document.createElement('div')
     actions.className = 'actions'
-    if (!choosing && !message && continuous < 0) button(actions,t('Keep color','同じ色で続ける'),() => {
+    if (!choosing && !message && continuous < 0) button(actions,t('keepColor'),() => {
       choosing = true
       show(undefined,document.activeElement === host ? 0 : undefined)
     })
-    const exit = button(actions,continuous >= 0 ? t('End','終了') : t('Close','閉じる'),() => close())
+    const exit = button(actions,continuous >= 0 ? t('end') : t('close'),() => close())
     bar.append(actions)
     if (!host.isConnected) document.documentElement.append(host)
     position()
@@ -176,13 +175,13 @@ export function toolbar(save:(index:number,bare:boolean) => Promise<unknown>, id
   }
   async function capture(index:number,bare = false) {
     if (busy) return
-    const stale = t('Selection changed. Select the text again.','選択範囲が変わりました。文章を選び直してください。')
+    const stale = t('selectionChangedSelectTheText')
     if (!exact(!bare)) { close(true,stale); return }
     const name = palette[index]!.name
     const version = generation
     busy = true
     bar.setAttribute('aria-busy','true')
-    status.textContent = t('Saving highlight…','ハイライトを保存中…')
+    status.textContent = t('savingHighlight')
     try {
       const result = await save(index,bare)
       if (generation !== version) return
@@ -190,12 +189,12 @@ export function toolbar(save:(index:number,bare:boolean) => Promise<unknown>, id
         const focused = document.activeElement === host
         continuous = -1
         candidate = undefined
-        const message = t('Open the reading panel to review this selection.','選択範囲を確認するには読書パネルを開いてください。')
+        const message = t('openTheReadingPanelTo')
         status.textContent = message
         show(message,focused ? -1 : undefined)
       } else if (result !== true) close(true,stale)
       else {
-        const saved = t('Saved as ' + name + '.',name + ' として保存しました。')
+        const saved = t('savedAsTag',{name})
         if (continuous < 0) close(true,saved)
         else {
           const focused = document.activeElement === host
@@ -217,8 +216,7 @@ export function toolbar(save:(index:number,bare:boolean) => Promise<unknown>, id
     }
     const announced = candidate?.keyboard
     candidate = { range:selection.getRangeAt(0).cloneRange(),signature,keyboard,collapsed:false }
-    if (keyboard && !announced) status.textContent = t('Highlight actions available. Press Tab to choose a tag.',
-      'ハイライトを保存できます。Tab キーでタグを選択してください。')
+    if (keyboard && !announced) status.textContent = t('highlightActionsAvailablePressTab')
     show()
     if (commit && continuous >= 0) void capture(continuous)
   }

@@ -1,5 +1,6 @@
 import { exercise } from './safety-context.mjs'
 import assert from 'node:assert/strict'
+import { extensionLayoutMatrix, localized, namedAction } from './ui-matrix.mjs'
 
 await exercise(async ({page,root,context}) => {
   const print = await context.newPage()
@@ -21,6 +22,8 @@ await exercise(async ({page,root,context}) => {
   assert.equal(await page.getAttribute('#mode-image','aria-pressed'),'false')
   assert.equal(await page.locator('#capture-panel').isVisible(),true)
   assert.equal(await page.locator('#image-region').isVisible(),false)
+  await namedAction(page,'#mode-image','Page image','ページ画像')
+  await extensionLayoutMatrix(page)
 
   await page.setViewportSize({width:320,height:640})
   const overflow320 = await page.evaluate(() => ({
@@ -64,7 +67,8 @@ await exercise(async ({page,root,context}) => {
 
   for (const bad of [Buffer.from('invalid'),Buffer.alloc(8*1024*1024+1)]) {
     await load(bad)
-    await page.getByText(/Couldn’t open this PDF|PDF を開けませんでした/).waitFor()
+    await page.getByText(localized('Couldn’t open this PDF. Check file size, page count or encryption.',
+      'PDF を開けませんでした。ファイルの容量、ページ数、暗号化を確認してください。'),{exact:true}).waitFor()
     assert.equal(await page.locator('iframe, #text div').count(),0)
     assert.equal(await page.evaluate(() => document.activeElement?.id),'file')
   }

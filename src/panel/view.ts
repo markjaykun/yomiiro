@@ -1,16 +1,16 @@
+import { t } from '../copy'
 import { tagEditor } from './tags'
 import type { Action, View } from '../reading/protocol'
 import { tags } from '../reading/library'
 import { cards, cardState, recentAttached } from './cards'
-import { button, el, group, row, t } from './ui'
+import { button, el, group, row } from './ui'
 
 const content = document.getElementById('content')!
 const feedback = document.getElementById('feedback')!
 const report = (text:string) => { if (feedback.textContent !== text) feedback.textContent = text }
-const loading = t('Loading current page…','現在のページを読み込み中…')
-const unavailable = t('Can’t read this page. Check access in Yomiiro’s popup.',
-  'このページは読み取れません。Yomiiro のポップアップでアクセス権限を確認してください。')
-document.getElementById('warning')!.textContent = t('Preview · Synthetic data only','開発版 · テストデータ専用')
+const loading = t('loadingCurrentPage')
+const unavailable = t('cantReadThisPageCheck')
+document.getElementById('warning')!.textContent = t('previewSyntheticDataOnly')
 let current: View | undefined
 let state = cardState()
 let child: string | undefined
@@ -20,7 +20,7 @@ const send = async (action?:Action,version?:string) => chrome.runtime.sendMessag
   op:'panel',child,windowId:(await chrome.windows.getCurrent()).id,action,version,
 })
 function manualNote() {
-  const link = el('a',t('New document note','新しい文書メモ'))
+  const link = el('a',t('newDocumentNote'))
   link.href = chrome.runtime.getURL('library.html')
   link.target = '_blank'
   link.rel = 'noopener'
@@ -45,8 +45,7 @@ async function save(action:Action) {
   try {
     let result = await send(action,version)
     if (result?.displaced && action.op === 'capture') {
-      if (!confirm(result.displaced + t(' annotated passages will be replaced. Move their notes to the document?',
-        ' 件のメモ付き項目を置き換え、メモを文書に移しますか？'))) return
+      if (!confirm(t('confirmMovingPassageNotes',{count:result.displaced}))) return
       result = await send({ ...action,confirmation:result.confirmation },version)
     }
     if (result !== true) throw Error()
@@ -58,13 +57,13 @@ async function save(action:Action) {
       state.note = undefined
     }
     if (action.op !== 'jump') {
-      report(t('Updated locally','更新しました'))
+      report(t('updatedLocally'))
       await load(target,true)
     }
   } catch {
     await load()
     if (current?.binding === binding)
-      report(t('Couldn’t save. Your changes weren’t applied.','保存できませんでした。変更は適用されていません。'))
+      report(t('couldntSaveYourChangesWerent'))
   } finally { busy = false; active?.removeAttribute('aria-busy') }
 }
 function render(view:View,target?:string) {
@@ -74,26 +73,26 @@ function render(view:View,target?:string) {
   const selection = focused instanceof HTMLTextAreaElement ? [focused.selectionStart,focused.selectionEnd] as const : undefined
   const open = new Set(Array.from(content.querySelectorAll('details[open][id]'),d => d.id))
   const page = el('section')
-  const heading = el('h1',t('Current page','現在のページ'))
+  const heading = el('h1',t('currentPage'))
   heading.id = 'current-page'
   heading.tabIndex = -1
-  const host = el('small',view.site || t('Local HTML','ローカル HTML'))
+  const host = el('small',view.site || t('localHtml'))
   host.id = 'page-host'
   page.append(heading,host)
   const recent = recentAttached(view)
   if (recent) {
-    const resume = button(t('Continue reading','読書を続ける'),() => save({op:'jump',id:recent}))
+    const resume = button(t('continueReading'),() => save({op:'jump',id:recent}))
     resume.className = 'primary'
     resume.id = 'continue'
-    const hint = el('small',t('Jumps to a recent highlight on this page.','このページの最近のハイライトに移動します。'))
+    const hint = el('small',t('jumpsToARecentHighlight'))
     hint.id = 'continue-hint'
     resume.setAttribute('aria-describedby',hint.id)
     page.append(resume,hint)
   }
   const capture = el('section')
   if (!view.rows.some(r => r.type === 'highlight'))
-    capture.append(el('h2',t('Make your first highlight','最初のハイライトを保存')),manualNote())
-  capture.append(el('p',t('Select text, then choose a tag.','文章を選択し、タグを選んでください。')))
+    capture.append(el('h2',t('makeYourFirstHighlight')),manualNote())
+  capture.append(el('p',t('selectTextThenChooseA')))
   const palette = el('div')
   palette.className = 'palette'
   for (const tag of tags(view.rows).filter(r => !r.archived)) {
@@ -102,29 +101,25 @@ function render(view:View,target?:string) {
     if (view.singleKey && tag.shortcut) swatch.append(el('small',tag.shortcut))
     palette.append(swatch)
   }
-  const undo = button(t('Undo','元に戻す'),() => save({op:'undo'}))
+  const undo = button(t('undo'),() => save({op:'undo'}))
   undo.id = 'undo'
   undo.disabled = !view.undo
-  const visibility = button(view.hidden ? t('Show page highlights','ページのハイライトを表示') :
-    t('Hide page highlights','ページのハイライトを隠す'),() => save({op:'hide',value:!view.hidden}))
+  const visibility = button(view.hidden ? t('showPageHighlights') :
+    t('hidePageHighlights'),() => save({op:'hide',value:!view.hidden}))
   visibility.id = 'highlight-visibility'
   capture.append(palette,row(undo,visibility))
-  const tools = group(t('Page tools','ページのツール'))
+  const tools = group(t('pageTools'))
   tools.id = 'page-tools'
   const editor = tagEditor(view,save)
   editor.id = 'tag-editor'
   tools.append(editor,
-    button(view.embedded ? t('Return to page','親ページに戻る') : t('Read a permitted embedded frame','許可済みの埋め込みを読む'),() => {
+    button(view.embedded ? t('returnToPage') : t('readAPermittedEmbeddedFrame'),() => {
       clear(loading)
       child = view.embedded ? undefined : 'open'
       void load('page-tools')
     }))
-  if (view.site && !view.embedded) tools.append(button(t('Save title & link','タイトルとリンクを保存'),() => confirm(t(
-    'Save this title and URL locally? Paths may contain private information. Credentials, queries and fragments are omitted.',
-    'タイトルとリンクを保存しますか？パスに個人情報が含まれる場合があります。認証情報、クエリ、フラグメントは除外します。')) && save({op:'source'})))
-  tools.append(button(t('Save snapshot','本文を保存'),() => confirm(t(
-    'Replace any saved snapshot with visible text from this page? This may include unrelated text and miss unloaded content.',
-    'このページの表示テキストで保存済みの本文を置き換えますか？無関係な内容が入り、未読込部分は含まれません。')) && save({op:'snapshot'})))
+  if (view.site && !view.embedded) tools.append(button(t('saveTitleLink'),() => confirm(t('saveThisTitleAndUrl')) && save({op:'source'})))
+  tools.append(button(t('saveSnapshot'),() => confirm(t('replaceAnySavedSnapshotWith')) && save({op:'snapshot'})))
   content.replaceChildren(page,capture,cards(view,save,report,state),tools)
   content.setAttribute('aria-busy','false')
   for (const id of open) {
@@ -149,8 +144,7 @@ async function load(target?:string,force = false) {
     if (!view?.version && child) {
       clear(loading)
       await load(target)
-      report(t('Allow both sites separately. Only one visible HTTPS frame is supported.',
-        '両方のサイトを個別に許可してください。表示中の HTTPS フレームが1つの場合のみ対応します。'))
+      report(t('allowBothSitesSeparatelyOnly'))
       return
     }
     if (!view?.version) return clear()

@@ -1,14 +1,14 @@
+import { t } from '../copy'
 import type { Snapshot } from '../library/database'
 import { eligible,outcome,reviewItem,startReview } from './daily'
 import type { Catalog } from './catalog'
-import { byId,button,el,line,t,title } from './ui'
+import { byId,button,el,line,title } from './ui'
 
 const daily = byId('daily')
 const entry = byId('review-start')
-const reviewToday = t('Review today','今日の復習')
-const retryLabel = t('Retry','再試行')
-const unavailable = t('This highlight is no longer available. Skipped.',
-  'このハイライトを表示できなくなったため、スキップしました。')
+const reviewToday = t('reviewToday')
+const retryLabel = t('retry')
+const unavailable = t('thisHighlightIsNoLonger')
 type Local = { snapshot:Snapshot, missing:Set<string> }
 
 export function dailyReview(fresh:() => Promise<Local>,write:(revision:string,rows:Snapshot['rows']) => Promise<unknown>,
@@ -44,7 +44,7 @@ export function dailyReview(fresh:() => Promise<Local>,write:(revision:string,ro
       daily.replaceChildren()
       back()
     }
-    const endButton = () => interactive(t('End review','復習を終了'),end)
+    const endButton = () => interactive(t('endReview'),end)
     function focusHeading(text:string) {
       const heading = el('h2',text)
       heading.tabIndex = -1
@@ -53,11 +53,10 @@ export function dailyReview(fresh:() => Promise<Local>,write:(revision:string,ro
       return heading
     }
     function fail() {
-      feedback.textContent = t('Couldn’t update the highlight. Retry or skip.',
-        'ハイライトを更新できませんでした。再試行するか、スキップしてください。')
+      feedback.textContent = t('couldntUpdateTheHighlightRetry')
       const retry = interactive(retryLabel,load)
       retry.className = 'primary'
-      actions?.replaceChildren(retry,interactive(t('Skip','スキップ'),() => decide('skip')),endButton())
+      actions?.replaceChildren(retry,interactive(t('skip'),() => decide('skip')),endButton())
       retry.focus()
     }
     function advance(skipped:boolean) {
@@ -68,19 +67,19 @@ export function dailyReview(fresh:() => Promise<Local>,write:(revision:string,ro
     function render(item:NonNullable<ReturnType<typeof reviewItem>>) {
       const current = session.index+1
       const total = session.ids.length
-      const heading = focusHeading(t(`Highlight ${current} of ${total}`,`ハイライト ${current} / ${total} 件`))
+      const heading = focusHeading(t('reviewProgress',{current,total}))
       const progress = el('progress')
       progress.max = total
       progress.value = current
       progress.setAttribute('aria-hidden','true')
       const card = el('article')
-      card.className = 'mark'
+      card.className = 'mark highlight-card'
       card.style.setProperty('--color',item.tag.color)
       card.append(el('small',`${item.tag.name} · ${title(item.source)}`),
         el('blockquote',item.segments.map(s => s.quote).join('\n')))
       if (item.annotations.length) {
         const notes = el('details')
-        notes.append(el('summary',t(`Notes (${item.annotations.length})`,`メモ（${item.annotations.length} 件）`)))
+        notes.append(el('summary',t('noteCount',{count:item.annotations.length})))
         for (const note of item.annotations) {
           const text = el('p',note.text)
           text.className = 'note'
@@ -88,23 +87,23 @@ export function dailyReview(fresh:() => Promise<Local>,write:(revision:string,ro
         }
         card.append(notes)
       }
-      const understood = interactive(t('Mark understood','理解済みにする'),() => decide('understood'))
+      const understood = interactive(t('markUnderstood'),() => decide('understood'))
       understood.className = 'primary'
-      actions = line(understood,interactive(t('Keep reviewing','引き続き復習する'),() => decide('reviewing')),
-        interactive(t('Skip','スキップ'),() => decide('skip')),endButton())
+      actions = line(understood,interactive(t('keepReviewing'),() => decide('reviewing')),
+        interactive(t('skip'),() => decide('skip')),endButton())
       actions.classList.add('review-outcomes')
       heading.after(progress,card,actions)
     }
     async function load() {
       const id = session.ids[session.index]
       if (!id) {
-        focusHeading(t('Review complete','復習が完了しました'))
+        focusHeading(t('reviewComplete'))
         const reviewed = session.reviewed
         const skipped = session.skipped
-        const done = button(t('Back to review queue','復習待ちに戻る'),end)
+        const done = button(t('backToReviewQueue'),end)
         done.className = 'primary'
-        step.append(el('p',t(`Reviewed: ${reviewed}`,`復習済み：${reviewed} 件`)),
-          el('p',t(`Skipped: ${skipped}`,`スキップ：${skipped} 件`)),done)
+        step.append(el('p',t('reviewedCount',{count:reviewed})),
+          el('p',t('skippedCount',{count:skipped})),done)
         return
       }
       setBusy(true)
@@ -145,7 +144,7 @@ export function dailyReview(fresh:() => Promise<Local>,write:(revision:string,ro
       } finally { setBusy(false) }
       await load()
     }
-    focusHeading(t('Loading review…','復習を読み込み中…'))
+    focusHeading(t('loadingReview'))
     actions = line(endButton())
     step.append(actions)
     void load()
@@ -159,15 +158,14 @@ export function dailyReview(fresh:() => Promise<Local>,write:(revision:string,ro
       const label = el('h2',reviewToday)
       label.id = 'review-today'
       group.setAttribute('aria-labelledby',label.id)
-      const begin = button(t('Start review','復習を始める'),() => start(c))
+      const begin = button(t('startReview'),() => start(c))
       begin.className = 'primary'
-      group.append(label,el('p',t('Take a moment to revisit up to five saved highlights.',
-        '保存したハイライトを最大 5 件、短時間で振り返ります。')))
-      if (count) group.append(line(begin,el('small',t(`${count} eligible`,`復習できるハイライト：${count} 件`))))
+      group.append(label,el('p',t('takeAMomentToRevisit')))
+      if (count) group.append(line(begin,el('small',t('eligibleReviewCount',{count}))))
       else {
-        group.append(el('p',t('No highlights are ready to review.','復習できるハイライトはありません。')))
+        group.append(el('p',t('noHighlightsAreReadyTo')))
         if (c.entries.some(e => e.missing))
-          group.append(line(button(t('See detached highlights','未接続のハイライトを見る'),detached)))
+          group.append(line(button(t('seeDetachedHighlights'),detached)))
       }
       entry.append(group)
     },

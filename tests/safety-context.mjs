@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { cp, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startSink } from './egress.mjs'
@@ -31,7 +31,7 @@ export async function exerciseRestarts(...steps) {
 
 async function launch(test,granted,formFixture,profile,classicScrollbars = false) {
   const sink = await startSink()
-  let context, scratch
+  let context, scratch, disposableProfile
   try {
     let path = await realpath('build/safety')
     if (granted) {
@@ -51,9 +51,22 @@ async function launch(test,granted,formFixture,profile,classicScrollbars = false
       delete manifest.optional_host_permissions
       await writeFile(file, JSON.stringify(manifest))
     }
+    const locale = process.env.LAB_LOCALE ?? 'en-US'
+    if (!profile) {
+      disposableProfile = await mkdtemp(join(tmpdir(), 'yomiiro-profile-'))
+      profile = disposableProfile
+    }
+    // Playwright emulates page locale; Chrome's native popup uses profile preferences.
+    const preferences = join(profile, 'Default', 'Preferences')
+    await mkdir(join(profile, 'Default'), {recursive:true})
+    try {
+      await writeFile(preferences, JSON.stringify({ intl:{ accept_languages:locale, selected_languages:locale } }), {flag:'wx'})
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+    }
     context = await chromium.launchPersistentContext(profile, {
       channel: 'chromium', executablePath: process.env.CHROME_PATH,
-      locale: process.env.LAB_LOCALE ?? 'en-US', headless: true,
+      locale, headless: true,
       ignoreDefaultArgs: classicScrollbars ? ['--hide-scrollbars'] : undefined,
       args: ['--disable-extensions-except=' + path, '--load-extension=' + path,
         // Chrome's form classifier can contact Autofill even on a page emulating offline mode.
@@ -91,6 +104,7 @@ async function launch(test,granted,formFixture,profile,classicScrollbars = false
     finally {
       sink.close()
       if (scratch) await rm(scratch, { recursive: true, force: true })
+      if (disposableProfile) await rm(disposableProfile, { recursive:true, force:true, maxRetries:3 })
     }
   }
 }

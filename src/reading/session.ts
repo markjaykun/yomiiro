@@ -1,6 +1,7 @@
 import { conversation } from './conversation'
 import { z } from 'zod'
 import { limit } from '../backup'
+import { uiLocale } from '../copy'
 import { read, replace } from '../library/database'
 import { serialize } from '../library/payload'
 import { requireValid, type Row } from '../library/records'
@@ -38,7 +39,7 @@ export const updates = new BroadcastChannel('library-revision')
 
 export async function session(frame: Frame, singleKey = false) {
   const snapshot = await read()
-  const ja = navigator.language.startsWith('ja')
+  const ja = uiLocale() === 'ja'
   const thread = conversation(frame.url)
   requireValid(thread !== null)
   const identity = frame.identity ?? await digest(thread ?? frame.url)

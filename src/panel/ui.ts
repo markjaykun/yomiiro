@@ -1,8 +1,7 @@
+import { uiLocale } from '../copy'
 import type { Action } from '../reading/protocol'
 export type Save = (action: Action) => Promise<void>
-const ja = navigator.language.startsWith('ja')
-document.documentElement.lang = ja ? 'ja' : 'en'
-export const t = (en: string,jp: string) => ja ? jp : en
+document.documentElement.lang = uiLocale()
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, value = '') {
   const item = document.createElement(tag)
   item.textContent = value

@@ -1,5 +1,6 @@
 import { exercise } from './safety-context.mjs'
 import assert from 'node:assert/strict'
+import { extensionLayoutMatrix, localized, namedAction } from './ui-matrix.mjs'
 
 for (const granted of [false, true]) {
   await exercise(async ({ page, context, root, sink, worker }) => {
@@ -10,6 +11,18 @@ for (const granted of [false, true]) {
     assert.deepEqual(state, { paused: false, excluded: [], origins: granted ? [host] : [] })
     await page.locator('#options button').first().waitFor()
     assert.equal(await control({ op: 'replace', rows: [] }), undefined)
+    if (!granted) {
+      await namedAction(page,'#footer button:first-child','Open library','ライブラリを開く')
+      await page.locator('#settings summary').press('Enter')
+      await extensionLayoutMatrix(page)
+      const [pdf] = await Promise.all([
+        context.waitForEvent('page'),
+        page.getByRole('button',{name:localized('Open a PDF','PDF を開く'),exact:true}).click(),
+      ])
+      await pdf.waitForURL(root + 'pdf.html')
+      await pdf.close()
+      console.log('PASS popup layout matrix and PDF opens with one trusted click')
+    }
     sink.beginFixtureNavigation()
     const site = await context.newPage()
     await site.goto('https://fixture.invalid/')
@@ -32,10 +45,12 @@ for (const granted of [false, true]) {
         const popup = chrome.extension.getViews({ type: 'popup' })[0]
         return popup.document.querySelectorAll('#options button').length > 0
       }), true)
-      assert.match(await page.evaluate(() => {
+      assert.equal(await page.evaluate(() => {
         const popup = chrome.extension.getViews({ type:'popup' })[0]
         return popup.document.querySelector('#options button').textContent
-      }),/Open library|ライブラリを開く/)
+      }),localized('Open library','ライブラリを開く'))
+      assert.equal(await page.evaluate(() => chrome.extension.getViews({type:'popup'})[0].document.documentElement.lang),
+        localized('en','ja'))
       // Programmatic opening has no activeTab gesture, so the popup cannot infer the site.
       assert.equal(await page.evaluate(() =>
         chrome.extension.getViews({type:'popup'})[0].document.getElementById('site').hidden),true)

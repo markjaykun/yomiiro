@@ -1,19 +1,18 @@
+import { t, uiLocale } from '../copy'
 import { allSites, files, pattern, readiness, type Command, type Policy } from './policy'
 
-const ja = navigator.language.startsWith('ja')
-document.documentElement.lang = ja ? 'ja' : 'en'
-const t = (en: string, jp: string) => ja ? jp : en
+document.documentElement.lang = uiLocale()
 const el = (id: string) => document.getElementById(id)!
 const send = (msg: Command) => chrome.runtime.sendMessage(msg)
 const settings = el('settings') as HTMLDetailsElement
-const denied = t('Access didn’t change.', 'アクセス権限は変更されませんでした。')
+const denied = t('accessDidntChange')
 const activeTab = async () => (await chrome.tabs.query({ active:true,currentWindow:true }))[0]
 let revision = 0
 let pending = false
 
-el('heading').textContent = t('Can I highlight here?', 'このページでハイライトできますか？')
-el('more').textContent = t('Access settings', 'アクセス設定')
-el('preview').textContent = t('HTTPS preview · Synthetic data only', 'HTTPS 開発版 · テストデータ専用')
+el('heading').textContent = t('canIHighlightHere')
+el('more').textContent = t('accessSettings')
+el('preview').textContent = t('httpsPreviewSyntheticDataOnly')
 
 function action(container:string, label:string, run:() => Promise<unknown>, update = true) {
   const b = document.createElement('button')
@@ -44,7 +43,7 @@ async function render(outcome?:string, refocus = false) {
   for (const id of ['options','advanced','footer']) el(id).replaceChildren()
   el('site').hidden = true
   settings.hidden = true
-  if (!outcome) describe(t('Checking access…','アクセスを確認中…'))
+  if (!outcome) describe(t('checkingAccess'))
   try {
     const tab = await activeTab()
     const url = tab?.url ?? ''
@@ -55,15 +54,15 @@ async function render(outcome?:string, refocus = false) {
     if (version !== revision) return
     if (tab?.id !== current?.id || url !== (current?.url ?? '')) return render(outcome,refocus)
     if (!state?.origins) throw new Error()
-    const location = host === files ? t('Local files','ローカルファイル') : URL.parse(url)?.hostname
+    const location = host === files ? t('localFiles') : URL.parse(url)?.hostname
     el('site').textContent = location ?? ''
     el('site').hidden = !location
     settings.hidden = false
     const request = (origins:string[]) => chrome.permissions.request({ origins })
     const open = (page:string) => chrome.tabs.create({ url:chrome.runtime.getURL(page),openerTabId:tab?.id })
-    const library = t('Open library','ライブラリを開く')
-    const resume = t('Resume highlighting','ハイライトを再開')
-    const remove = t('Remove site exclusion','このサイトの除外を解除')
+    const library = t('openLibrary')
+    const resume = t('resumeHighlighting')
+    const remove = t('removeSiteExclusion')
     const pause = () => send({ op:'pause',value:!state.paused })
     const exclude = (host:string,value:boolean) => send({ op:'exclude',host,value })
     const excluded = host != null && state.excluded.includes(host)
@@ -71,29 +70,27 @@ async function render(outcome?:string, refocus = false) {
     let description: string
     switch (readiness(state,url,state.origins)) {
       case 'paused':
-        description = t('Highlighting is paused','ハイライトは一時停止中です')
+        description = t('highlightingIsPaused')
         action('options',resume,pause)
         break
       case 'excluded':
-        description = t('This site is excluded','このサイトは除外されています')
+        description = t('thisSiteIsExcluded')
         action('options',remove,() => exclude(host!,false))
         break
       case 'ungranted':
-        description = t('Allows highlighting on this HTTPS site, on all ports.',
-          'この HTTPS サイトのすべてのポートでハイライトできます。')
-        action('options',t('Allow this site','このサイトを許可'),() => request([host!]))
+        description = t('allowsHighlightingOnThisHttps')
+        action('options',t('allowThisSite'),() => request([host!]))
         break
       case 'ready':
-        description = t('Ready to highlight','ハイライトできます')
-        action('options',t('Open reading panel','読書パネルを開く'),async () => {
+        description = t('readyToHighlight')
+        action('options',t('openReadingPanel'),async () => {
           await chrome.sidePanel.open({ windowId:tab!.windowId })
           window.close()
           return true
         },false)
         break
       case 'local':
-        description = t('For local HTML, also allow file URL access in Chrome.',
-          'ローカル HTML では、Chrome でファイル URL へのアクセスも許可してください。')
+        description = t('forLocalHtmlAlsoAllow')
         action('options',el('more').textContent!,async () => {
           settings.open = true
           el('more').focus()
@@ -101,38 +98,35 @@ async function render(outcome?:string, refocus = false) {
         },false)
         break
       case 'unsupported':
-        description = t('Highlighting isn’t available here. Add a document note in the library instead.',
-          'このページではハイライトできません。代わりにライブラリで文書メモを追加できます。')
+        description = t('highlightingIsntAvailableHereAdd')
         action('options',library,() => open('library.html'),false)
         break
     }
     describe(description,outcome)
     action('footer',library,() => open('library.html'),false)
-    action('footer',t('Open a PDF','PDF を開く'),() => open('pdf.html'),false)
-    action('footer',t('Local recovery','ローカル復元'),() => open('recovery.html'),false)
+    action('footer',t('openAPdf'),() => open('pdf.html'),false)
+    action('footer',t('localRecovery'),() => open('recovery.html'),false)
     if (host && host !== files) {
-      action('advanced',excluded ? remove : t('Exclude this site','このサイトを除外'),() => exclude(host,!excluded))
+      action('advanced',excluded ? remove : t('excludeThisSite'),() => exclude(host,!excluded))
       if (!excluded && !state.paused) {
-        action('advanced',t('Check this tab once','このタブを一度だけ確認'),() => send({ op:'temporary' }))
+        action('advanced',t('checkThisTabOnce'),() => send({ op:'temporary' }))
         const note = document.createElement('small')
-        note.textContent = t('This checks access; it doesn’t allow highlighting.',
-          'アクセスを確認するだけで、ハイライトの許可は追加しません。')
+        note.textContent = t('thisChecksAccessItDoesnt')
         el('advanced').append(note)
       }
     }
-    action('advanced',state.paused ? resume : t('Pause everywhere','すべて一時停止'),pause)
-    action('advanced',broad ? t('Revoke all-sites access','全サイトの許可を解除') :
-      t('Allow all HTTPS sites','すべての HTTPS サイトを許可'),
+    action('advanced',state.paused ? resume : t('pauseEverywhere'),pause)
+    action('advanced',broad ? t('revokeAllSitesAccess') :
+      t('allowAllHttpsSites'),
     () => broad ? send({ op:'revoke',host:'all' }) : request(allSites))
     for (const site of state.origins.filter(site => !allSites.includes(site)))
-      action('advanced',t('Revoke ','許可を解除 ') + site,() => send({ op:'revoke',host:site }))
+      action('advanced',t('revokeSite',{site}),() => send({ op:'revoke',host:site }))
     for (const site of state.excluded.filter(site => site !== host))
-      action('advanced',t('Remove exclusion ','除外を解除 ') + site,() => exclude(site,false))
+      action('advanced',t('removeSiteExclusionAccess',{site}),() => exclude(site,false))
     const localHelp = document.createElement('small')
-    localHelp.textContent = t('Local HTML requires a separate grant and Chrome’s Allow access to file URLs switch.',
-      'ローカル HTML には個別の許可と Chrome の「ファイルの URL へのアクセスを許可する」が必要です。')
+    localHelp.textContent = t('localHtmlRequiresASeparate')
     el('advanced').append(localHelp)
-    if (!state.origins.includes(files)) action('advanced',t('Request local HTML access','ローカル HTML の許可を申請'),
+    if (!state.origins.includes(files)) action('advanced',t('requestLocalHtmlAccess'),
       () => request([files]))
     const shortcuts = document.createElement('label')
     const checkbox = document.createElement('input')
@@ -147,15 +141,14 @@ async function render(outcome?:string, refocus = false) {
       } catch { checkbox.checked = singleKey; describe(description,denied) }
       finally { pending = false }
     }
-    shortcuts.append(checkbox,t('Single-key tag shortcuts','1 キーでタグを選ぶ'))
+    shortcuts.append(checkbox,t('singleKeyTagShortcuts'))
     const help = document.createElement('small')
-    help.textContent = t('Set the Yomiiro action shortcut in Chrome’s extension shortcuts.',
-      'Yomiiro を開くキーは Chrome の拡張機能のショートカットで設定できます。')
+    help.textContent = t('setTheYomiiroActionShortcut')
     el('advanced').append(shortcuts,help)
   } catch {
     if (version !== revision) return
-    describe(t('Couldn’t check access.','アクセスを確認できませんでした。'))
-    action('options',t('Retry','再試行'),() => render(undefined,true).then(() => true),false)
+    describe(t('couldntCheckAccess'))
+    action('options',t('retry'),() => render(undefined,true).then(() => true),false)
   }
   if (refocus) (el('options').querySelector('button') ?? el('more')).focus()
 }

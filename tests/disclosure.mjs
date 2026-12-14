@@ -2,6 +2,7 @@ import { libraryTest,canary } from './library-context.mjs'
 import { key } from './portable.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { extensionLayoutMatrix, localized, namedAction } from './ui-matrix.mjs'
 
 await libraryTest(async (page,context) => {
   await context.setOffline(true)
@@ -12,6 +13,7 @@ await libraryTest(async (page,context) => {
   await page.click('#nav-marks')
   await page.locator('article.mark input').check()
   await page.click('#export')
+  await namedAction(page,'#preview','Preview exact text','書き出す文章を確認')
   const fields = page.locator('#export-options select')
   const format = fields.nth(1)
   const scope = fields.nth(2)
@@ -78,8 +80,11 @@ await libraryTest(async (page,context) => {
     Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async () => { throw Error('denied') }})
   })
   await page.click('#copy')
-  await page.getByText(/Couldn’t copy\. Select and copy the preview|コピーできませんでした。プレビューの文章を選択してコピーしてください/).waitFor()
+  await page.getByText(localized('Couldn’t copy. Select and copy the preview.',
+    'コピーできませんでした。プレビューの文章を選択してコピーしてください。'),{exact:true}).waitFor()
   assert.ok((await page.textContent('dialog pre')).includes('fixture.invalid/source'))
+  await namedAction(page,'#copy','Copy text','文章をコピー')
+  await extensionLayoutMatrix(page)
 
   await page.setViewportSize({width:320,height:640})
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),false)

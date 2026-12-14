@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { exercise } from './safety-context.mjs'
+import { extensionLayoutMatrix, highlightCardSpacing, localized, longMixedText, namedAction } from './ui-matrix.mjs'
 
 await exercise(async ({ page, context, root, sink }) => {
   await page.goto(root + 'panel.html')
@@ -20,6 +21,8 @@ await exercise(async ({ page, context, root, sink }) => {
   }),[action,version])
   const ready = () => page.waitForSelector('#content h1')
   await ready()
+  assert.equal(await page.locator('h1').textContent(),localized('Current page','現在のページ'))
+  await namedAction(page,'#highlight-visibility','Hide page highlights','ページのハイライトを隠す')
   assert.equal(await page.getAttribute('html','lang'),process.env.LAB_LOCALE === 'ja-JP' ? 'ja':'en')
   for (const width of [320,360,420,1280]) {
     await page.setViewportSize({width,height:700})
@@ -40,6 +43,7 @@ await exercise(async ({ page, context, root, sink }) => {
   await choose(0,16)
   await page.locator('.swatch').nth(1).click()
   await wait('article')
+  await highlightCardSpacing(page)
   const live = await send()
   const owner = live.rows.find(r => r.type === 'highlight')
   const status = { op:'status',ids:[owner.id],status:'understood' }
@@ -50,7 +54,7 @@ await exercise(async ({ page, context, root, sink }) => {
   await page.waitForFunction(node => !node.isConnected,previous)
   assert.equal(await page.locator('article select[id^=status-]').inputValue(),'understood')
   await page.locator('#continue').waitFor()
-  const privateText = 'PRIVATE-NOTE <img src=https://fixture.invalid/private>'
+  const privateText = 'PRIVATE-NOTE <img src=https://fixture.invalid/private> ' + longMixedText
   await page.locator('article button[id^=note-]').click()
   assert.equal(await page.locator('article textarea').evaluate(field => field === document.activeElement),true)
   await page.getByRole('button',{name:/^Cancel$|^キャンセル$/}).click()
@@ -66,6 +70,7 @@ await exercise(async ({ page, context, root, sink }) => {
   [[privateText,true,2,7]])
   await page.locator('article button[id^=save-note-]').press('Enter')
   await wait('article .passage-note')
+  await extensionLayoutMatrix(page)
   assert.equal(await page.locator('article img').count(),0)
   assert.doesNotMatch(await site.content(),/PRIVATE-NOTE|Unclear|疑問/)
   const annotated = await send()

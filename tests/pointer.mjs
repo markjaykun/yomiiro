@@ -1,5 +1,6 @@
 import { exercise } from './safety-context.mjs'
 import assert from 'node:assert/strict'
+import { localized } from './ui-matrix.mjs'
 
 await exercise(async ({ page, context, root, sink }) => {
   await page.goto(root + 'panel.html')
@@ -10,10 +11,14 @@ await exercise(async ({ page, context, root, sink }) => {
   await site.route('https://fixture.invalid/', r => r.fulfill({ contentType:'text/html',
     body:quirks ? '<style>html{overflow:scroll;min-width:800px;min-height:900px}' +
       '::-webkit-scrollbar{width:15px;height:15px}</style><p style="margin:215px 0 0 250px"><b>Edge</b></p>' :
-      '<!doctype html><style>html{overflow:scroll}::-webkit-scrollbar{width:15px;height:15px}</style>' +
+      '<!doctype html><html lang="fr"><style>html{overflow:scroll}::-webkit-scrollbar{width:15px;height:15px}</style>' +
       '<main style="margin:215px 24px;font:18px Georgia"><p>Try <b>tenant isolation</b> here.</p><p><b>Another example</b> for review.</p></main>' }))
   await site.goto('https://fixture.invalid/')
   await page.waitForSelector('.swatch')
+  const current = () => page.evaluate(async () => chrome.runtime.sendMessage({
+    op:'panel', windowId:(await chrome.windows.getCurrent()).id,
+  }))
+  const persisted = async () => (await current()).rows.filter(r => r.type === 'highlight')
   const cdp = await context.newCDPSession(site)
   const clickWidget = async pattern => {
     const {root} = await cdp.send('DOM.getDocument',{depth:-1,pierce:true})
@@ -34,6 +39,8 @@ await exercise(async ({ page, context, root, sink }) => {
   }
   const first = await drag(0)
   const host = site.locator('html > div')
+  assert.equal(await site.locator('html').getAttribute('lang'),'fr')
+  assert.equal(await host.getAttribute('lang'),localized('en','ja'))
   const bar = await host.boundingBox()
   const viewport = await site.evaluate(() => ({width:document.documentElement.clientWidth,height:document.documentElement.clientHeight}))
   assert.ok(viewport.width < 320 && viewport.height < 480,'Expected classic scrollbars on both axes')
@@ -41,17 +48,16 @@ await exercise(async ({ page, context, root, sink }) => {
     bar.x >= 8 && bar.y >= 8 && bar.x+bar.width <= viewport.width-8 && bar.y+bar.height <= viewport.height-8,
   JSON.stringify({bar,first,viewport}))
   await clickWidget(/Keep color|同じ色で続ける/)
+  assert.equal((await persisted()).length,0)
   await clickWidget(/Interesting idea|興味深い考え/)
   await site.waitForFunction(() => CSS.highlights.size === 1)
+  assert.equal((await persisted()).length,1)
   assert.ok((await host.boundingBox()).y < first.y)
   await site.keyboard.press('Shift+ArrowLeft')
   assert.equal(await site.evaluate(() => CSS.highlights.size),1)
   await site.locator('b').first().dblclick({position:{x:18,y:9}})
   assert.equal(await site.evaluate(() => getSelection().toString()),'tenant')
   assert.equal(await host.count(),1)
-  const current = () => page.evaluate(async () => chrome.runtime.sendMessage({
-    op:'panel', windowId:(await chrome.windows.getCurrent()).id,
-  }))
   const firstMark = (await current()).rows.find(r => r.type === 'highlight')
   await drag(1)
   await site.waitForFunction(() => [...CSS.highlights.values()].some(highlight =>
@@ -79,5 +85,10 @@ await exercise(async ({ page, context, root, sink }) => {
   assert.ok(barQuirks && barQuirks.width === Math.min(420,viewportQuirks.width-16) &&
     barQuirks.x >= 8 && barQuirks.y >= 8 && barQuirks.x+barQuirks.width <= viewportQuirks.width-8 &&
     barQuirks.y+barQuirks.height <= viewportQuirks.height-8, JSON.stringify({barQuirks,viewportQuirks}))
+  assert.equal((await persisted()).length,2)
+  await clickWidget(/Interesting idea|興味深い考え/)
+  await site.waitForFunction(() => CSS.highlights.size === 1)
+  assert.equal((await persisted()).length,3)
+  console.log('PASS ordinary pointer save: one click; Keep color: two setup clicks, zero additional repeat clicks')
   console.log('PASS visible pointer toolbar, continuous color and Escape')
 },true,false,true)

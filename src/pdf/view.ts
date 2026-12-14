@@ -1,5 +1,6 @@
+import { t } from '../copy'
 import { annotate, type PdfAnnotation } from './annotate'
-import { button, el, t } from '../panel/ui'
+import { button, el } from '../panel/ui'
 import { renderPage } from './page'
 
 type Mode = 'text' | 'image'
@@ -14,21 +15,19 @@ const text = document.getElementById('text')!
 const canvas = document.querySelector('canvas')!
 const report = (message:string) => { document.getElementById('feedback')!.textContent = message }
 
-document.getElementById('heading')!.textContent = t('Read a local PDF','ローカル PDF を読む')
-document.title = t('Read a local PDF','ローカル PDF を読む') + ' · Yomiiro'
-document.getElementById('picker-text')!.textContent = t('Choose a PDF','PDF を選択')
-document.getElementById('warning')!.textContent = t(
-  'Synthetic PDFs only · Choose a saved file up to 8 MiB and 100 pages. Check extracted text against the image.',
-  'テスト用 PDF 専用 · 保存済みファイルを選択してください（8 MiB、100ページまで）。抽出した文章を画像と照合してください。')
-modes.setAttribute('aria-label',t('PDF view mode','PDF の表示モード'))
-text.setAttribute('aria-label',t('Selectable PDF text','選択可能な PDF テキスト'))
-nav.setAttribute('aria-label',t('PDF pages','PDF ページ'))
-imageHeading.textContent = t('Page image','ページ画像')
+document.getElementById('heading')!.textContent = t('readALocalPdf')
+document.title = t('readALocalPdf') + ' · Yomiiro'
+document.getElementById('picker-text')!.textContent = t('chooseAPdf')
+document.getElementById('warning')!.textContent = t('syntheticPdfsOnlyChooseA')
+modes.setAttribute('aria-label',t('pdfViewMode'))
+text.setAttribute('aria-label',t('selectablePdfText'))
+nav.setAttribute('aria-label',t('pdfPages'))
+imageHeading.textContent = t('pageImage')
 
-const textToggle = button(t('Text','テキスト'),() => setMode('text',true))
+const textToggle = button(t('text'),() => setMode('text',true))
 textToggle.id = 'mode-text'
 textToggle.type = 'button'
-const imageToggle = button(t('Page image','ページ画像'),() => setMode('image',true))
+const imageToggle = button(t('pageImage'),() => setMode('image',true))
 imageToggle.id = 'mode-image'
 imageToggle.type = 'button'
 modes.append(textToggle,imageToggle)
@@ -52,7 +51,7 @@ function setMode(mode:Mode, userInitiated = false) {
   annotation?.setCaptureVisible(currentMode === 'text' && hasText)
   if (wasTextHidden && !text.hidden && annotation) {
     void annotation.refresh().catch(() => {
-      if (!active.signal.aborted) report(t('Couldn’t load saved highlights for this page.','このページのハイライトを読み込めませんでした。'))
+      if (!active.signal.aborted) report(t('couldntLoadSavedHighlightsFor'))
     })
   }
   if (userInitiated) (currentMode === 'text' ? textToggle : imageToggle).focus()
@@ -93,7 +92,7 @@ async function open(file:File, number:number, flip = false, prevNumber = 1, prev
   const next = new AbortController()
   pending = next
   const {signal} = next
-  report(t('Reading PDF locally…','PDF をローカルで読み込み中…'))
+  report(t('readingPdfLocally'))
   try {
     const page = await renderPage(file,number,signal)
     signal.throwIfAborted()
@@ -104,13 +103,13 @@ async function open(file:File, number:number, flip = false, prevNumber = 1, prev
     canvas.height = page.bitmap.height
     canvas.getContext('2d')!.drawImage(page.bitmap,0,0)
     page.bitmap.close()
-    const previous = button(t('Previous page','前のページ'),() => void open(file,number-1,true,number,page.pages))
+    const previous = button(t('previousPage'),() => void open(file,number-1,true,number,page.pages))
     previous.type = 'button'
-    const forward = button(t('Next page','次のページ'),() => void open(file,number+1,true,number,page.pages))
+    const forward = button(t('nextPage'),() => void open(file,number+1,true,number,page.pages))
     forward.type = 'button'
     previous.disabled = number === 1
     forward.disabled = number === page.pages
-    const position = el('span',t(`Page ${number} of ${page.pages}`,`${page.pages} ページ中 ${number} ページ`))
+    const position = el('span',t('pagePosition',{current:number,total:page.pages}))
     position.id = 'pagePosition'
     nav.replaceChildren(previous,position,forward)
     text.setAttribute('aria-describedby',position.id)
@@ -125,16 +124,14 @@ async function open(file:File, number:number, flip = false, prevNumber = 1, prev
     } catch {
       if (!signal.aborted) {
         annotation = undefined
-        report(t('Couldn’t load saved highlights for this page.','このページのハイライトを読み込めませんでした。'))
+        report(t('couldntLoadSavedHighlightsFor'))
       }
       return
     }
     signal.throwIfAborted()
     annotation.setCaptureVisible(currentMode === 'text' && hasText)
     ;(currentMode === 'text' ? text : imageHeading).focus()
-    report(hasText ? '' : t(
-      'This page has no selectable text. OCR isn’t available.',
-      'このページには選択できるテキストがありません。OCR には対応していません。'))
+    report(hasText ? '' : t('thisPageHasNoSelectable'))
   } catch {
     if (!signal.aborted) {
       pending = undefined
@@ -144,9 +141,7 @@ async function open(file:File, number:number, flip = false, prevNumber = 1, prev
       } else {
         setNavDisabled(false,prevNumber,prevPages)
       }
-      report(t(
-        'Couldn’t open this PDF. Check file size, page count or encryption.',
-        'PDF を開けませんでした。ファイルの容量、ページ数、暗号化を確認してください。'))
+      report(t('couldntOpenThisPdfCheck'))
     }
   }
 }

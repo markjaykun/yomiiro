@@ -1,5 +1,6 @@
+import { t } from '../copy'
 import { cards, cardState } from '../panel/cards'
-import { button, el, row, t } from '../panel/ui'
+import { button, el, row } from '../panel/ui'
 import { candidates, digest, pinSelection } from '../reading/anchors'
 import { forget, session, updates, type Frame } from '../reading/session'
 import { rangeAt, scan, selected } from '../reading/surface'
@@ -77,8 +78,7 @@ export async function annotate(
         const result = await current.run(action)
         if (action.op === 'capture' && typeof result === 'object' && result && 'confirmation' in result &&
             typeof result.confirmation === 'string') {
-          if (!confirm(t('Replace passages and move their notes to the document?',
-            'ハイライトを置き換え、メモを文書に移しますか？'))) return
+          if (!confirm(t('replacePassagesAndMoveTheir'))) return
           await current.run({...action,confirmation:result.confirmation})
         } else if (result !== true) throw Error()
         let target:string | undefined
@@ -90,12 +90,12 @@ export async function annotate(
         if (target) document.getElementById(target)?.focus()
         if (action.op === 'capture') {
           const tag = current.palette.find(item => item.id === action.tag)
-          report(tag ? t(`Saved as ${tag.name}.`,`${tag.name} として保存しました。`) : t('Updated locally','更新しました'))
+          report(tag ? t('savedAsTag',{name:tag.name}) : t('updatedLocally'))
         } else {
-          report(t('Updated locally','更新しました'))
+          report(t('updatedLocally'))
         }
       } catch {
-        if (!signal.aborted) report(t('Couldn’t save. Your changes weren’t applied.','保存できませんでした。変更は適用されていません。'))
+        if (!signal.aborted) report(t('couldntSaveYourChangesWerent'))
       } finally {
         trigger?.removeAttribute('aria-busy')
         busy = false
@@ -104,7 +104,7 @@ export async function annotate(
     const panel = el('section')
     panel.id = 'capture-panel'
     panel.hidden = !captureVisible
-    panel.append(el('p',t('Select text to save a highlight.','文章を選択してハイライトを保存できます。')))
+    panel.append(el('p',t('selectTextToSaveA')))
     const palette = el('div')
     palette.className = 'palette'
     for (const tag of current.palette) {
@@ -115,7 +115,7 @@ export async function annotate(
     }
     panel.append(palette)
     if (view.undo) {
-      const undo = button(t('Undo','元に戻す'),() => void save({op:'undo'},undo))
+      const undo = button(t('undo'),() => void save({op:'undo'},undo))
       undo.type = 'button'
       panel.append(row(undo))
     }
@@ -125,7 +125,7 @@ export async function annotate(
   updates.onmessage = () => {
     forget()
     void draw().catch(() => {
-      if (!signal.aborted) report(t('Couldn’t save. Your changes weren’t applied.','保存できませんでした。変更は適用されていません。'))
+      if (!signal.aborted) report(t('couldntSaveYourChangesWerent'))
     })
   }
   await draw()

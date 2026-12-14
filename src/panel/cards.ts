@@ -1,11 +1,12 @@
+import { t } from '../copy'
 import { statuses, tags } from '../reading/library'
 import type { Of } from '../reading/edit'
 import type { View } from '../reading/protocol'
-import { button, el, group, label, row, select, t, type Save } from './ui'
+import { button, el, group, label, row, select, type Save } from './ui'
 
-const names = [t('Unreviewed','未確認'),t('Reviewing','復習中'),t('Understood','理解済み'),t('Archived','保管済み')]
+const names = [t('unreviewed'),t('reviewing'),t('understood'),t('archived')]
 const states = statuses.map((id,i) => [id,names[i]!])
-const deletion = t('Delete permanently? This cannot be undone.','完全に削除しますか？元に戻せません。')
+const deletion = t('deletePermanentlyThisCannotBe')
 export type CardState = { note?: { key:string, text:string }, selected:Set<string> }
 export const cardState = ():CardState => ({ selected:new Set() })
 
@@ -42,7 +43,7 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
   function editor(highlight?:string, old?:Of<'note'>) {
     const key = old?.id ?? highlight ?? 'document'
     const block = el('div')
-    const caption = old ? t('Edit note','メモを編集') : t('Add a note','メモを追加')
+    const caption = old ? t('editNote') : t('addANote')
     const trigger = button(caption,() => {
       if (state.note) return
       state.note = { key,text:old?.text ?? '' }
@@ -73,10 +74,10 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
       error.id = 'note-error-' + key
       field.setAttribute('aria-describedby',error.id)
       const controls = row()
-      const submit = button(t('Save note','メモを保存'),() => {
+      const submit = button(t('saveNote'),() => {
         if (!draft.text.trim()) {
           field.setAttribute('aria-invalid','true')
-          error.textContent = t('Enter a note.','メモを入力してください。')
+          error.textContent = t('enterANote')
           field.focus()
           return
         }
@@ -84,7 +85,7 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
       })
       submit.className = 'primary'
       submit.id = 'save-note-' + key
-      const cancel = button(t('Cancel','キャンセル'),() => {
+      const cancel = button(t('cancel'),() => {
         state.note = undefined
         draw()
         refreshEditors()
@@ -93,13 +94,13 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
       cancel.id = 'cancel-note-' + key
       controls.append(submit,cancel)
       if (old) {
-        const remove = button(t('Delete note','メモを削除'),() => confirm(deletion) && save({ op:'delete',id:old.id }))
+        const remove = button(t('deleteNote'),() => confirm(deletion) && save({ op:'delete',id:old.id }))
         remove.className = 'danger'
         remove.id = 'remove-note-' + key
         controls.append(remove)
       }
-      block.append(label(highlight ? t('Private passage note','この箇所のメモ') :
-        t('Private document note','文書のメモ'),field),error,controls)
+      block.append(label(highlight ? t('privatePassageNote') :
+        t('privateDocumentNote'),field),error,controls)
       if (focus) field.focus()
     }
     draw()
@@ -109,22 +110,22 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
     for (const trigger of triggers) trigger.setAttribute('aria-disabled',String(!!state.note))
   }
   const section = el('section')
-  const title = el('h2',t(`Passages (${items.length})`,`ハイライト（${items.length} 件）`))
+  const title = el('h2',t('passageCount',{count:items.length}))
   title.id = 'passages'
   title.tabIndex = -1
   section.append(title)
-  if (!items.length) section.append(el('p',t('No highlights on this page yet.','このページにはまだハイライトがありません。')))
+  if (!items.length) section.append(el('p',t('noHighlightsOnThisPage')))
   const stats = statuses.map((s,i) => names[i] + ' ' + items.filter(p => p.mark.status === s).length)
   if (items.length) section.append(el('small',stats.join(' · ')))
-  const bulk = select(t('Bulk status','一括変更'),states)
-  const apply = button(t('Apply to selected','選択した項目に適用'),() => state.selected.size &&
+  const bulk = select(t('bulkStatus'),states)
+  const apply = button(t('applyToSelected'),() => state.selected.size &&
     save({ op:'status',ids:[...state.selected],status:bulk.value as Of<'highlight'>['status'] }))
   const count = el('small')
   count.setAttribute('role','status')
-  const bar = row(count,label(t('Bulk status','一括変更'),bulk),apply)
+  const bar = row(count,label(t('bulkStatus'),bulk),apply)
   function selection() {
     bar.hidden = !state.selected.size
-    count.textContent = t(`${state.selected.size} selected`,`${state.selected.size} 件を選択中`)
+    count.textContent = t('selectedCount',{count:state.selected.size})
   }
   section.append(bar)
   selection()
@@ -136,10 +137,11 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
     document.getElementById(id)?.scrollIntoView({ block:'nearest' })
     return save({ op:'jump',id })
   }
-  if (attached.length) section.append(row(button(t('← Previous','← 前へ'),() => move(-1)),
-    button(t('Next →','次へ →'),() => move(1))))
+  if (attached.length) section.append(row(button(t('previous'),() => move(-1)),
+    button(t('next'),() => move(1))))
   for (const {mark:m,parts,attached} of items) {
     const card = el('article')
+    card.className = 'highlight-card'
     card.id = m.id
     const tag = palette.find(tag => tag.id === m.tag)!
     card.style.setProperty('--tag',tag.color)
@@ -153,41 +155,39 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
     check.type = 'checkbox'
     check.checked = state.selected.has(m.id)
     check.onchange = () => { if (check.checked) state.selected.add(m.id); else state.selected.delete(m.id); selection() }
-    const status = select(t('Review status','学習状態'),states,m.status)
+    const status = select(t('reviewStatus'),states,m.status)
     status.id = 'status-' + m.id
     status.onchange = () => save({ op:'status',ids:[m.id],status:status.value as typeof m.status })
-    card.append(row(tagName,el('small',names[statuses.indexOf(m.status)]),label(t('Select passage','項目を選択'),check)),quote)
+    card.append(row(tagName,el('small',names[statuses.indexOf(m.status)]),label(t('selectPassage'),check)),quote)
     if (!attached) {
-      const warning = el('small',t('Detached · Select the original passage, then reconnect.',
-        '未接続 · 元の文章を選択してから再接続してください。'))
+      const warning = el('small',t('detachedSelectTheOriginalPassage'))
       warning.className = 'missing'
       card.append(warning)
     }
-    const jump = attached ? button(t('Jump','移動'),() => save({ op:'jump',id:m.id })) :
-      button(t('Reconnect','再接続'),() => confirm(t('Replace all ranges with the current selection?',
-        'すべての範囲を現在の選択で置き換えますか？')) && save({ op:'capture',tag:m.tag,reconnect:m.id }))
+    const jump = attached ? button(t('jump'),() => save({ op:'jump',id:m.id })) :
+      button(t('reconnect'),() => confirm(t('replaceAllRangesWithThe')) && save({ op:'capture',tag:m.tag,reconnect:m.id }))
     jump.id = 'jump-' + m.id
-    const more = group(t('More actions','その他の操作'))
+    const more = group(t('moreActions'))
     more.id = 'more-' + m.id
-    const choices = select(t('Change tag','タグ変更'),[...active,...tag.archived ? [tag] : []].map(t => [t.id,t.name]),m.tag)
+    const choices = select(t('changeTag'),[...active,...tag.archived ? [tag] : []].map(t => [t.id,t.name]),m.tag)
     choices.id = 'retag-' + m.id
     choices.onchange = () => save({ op:'retag',id:m.id,tag:choices.value })
-    const copy = button(t('Copy quote','引用をコピー'),async () => {
+    const copy = button(t('copyQuote'),async () => {
       const text = quote.textContent
-      if (!confirm(t('Clipboard history may keep this text. Copy?','履歴に残る場合があります。コピーしますか？') + '\n\n' + text)) return
-      try { await navigator.clipboard.writeText(text); report(t('Copied','コピーしました')) }
-      catch { report(t('Clipboard unavailable','コピーできませんでした')) }
+      if (!confirm(t('clipboardHistoryMayKeepThis') + '\n\n' + text)) return
+      try { await navigator.clipboard.writeText(text); report(t('copied')) }
+      catch { report(t('clipboardUnavailable')) }
     })
     copy.id = 'copy-' + m.id
-    const remove = button(t('Delete','削除'),() => confirm(deletion) && save({ op:'delete',id:m.id }))
+    const remove = button(t('delete'),() => confirm(deletion) && save({ op:'delete',id:m.id }))
     remove.className = 'danger'
-    more.append(label(t('Change tag','タグ変更'),choices),label(t('Review status','学習状態'),status),row(copy,remove))
+    more.append(label(t('changeTag'),choices),label(t('reviewStatus'),status),row(copy,remove))
     card.append(row(jump,editor(m.id)),more)
     for (const n of notes.filter(n => n.highlight === m.id)) card.append(editor(m.id,n))
     section.append(card)
   }
   const documentNotes = el('section')
-  const notesTitle = el('h2',t('Document notes','文書のメモ'))
+  const notesTitle = el('h2',t('documentNotes'))
   notesTitle.id = 'document-notes'
   notesTitle.tabIndex = -1
   documentNotes.append(notesTitle)

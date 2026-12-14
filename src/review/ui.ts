@@ -1,7 +1,8 @@
-import { el, label, select, t } from '../panel/ui'
+import { t } from '../copy'
+import { el, label, select } from '../panel/ui'
 import { statuses } from '../reading/library'
 import type { Of } from '../reading/edit'
-export { el,t,select,button,label } from '../panel/ui'
+export { el,select,button,label } from '../panel/ui'
 export const byId = (id:string) => document.getElementById(id)!
 export const dialog = document.querySelector('dialog')!
 let opener:HTMLElement|undefined
@@ -45,9 +46,9 @@ dialog.onclose = () => {
     (opener?.getClientRects().length ? opener : document.querySelector('h1'))?.focus()
   opener = undefined
 }
-export const statusNames = [t('Unreviewed','未確認'),t('Reviewing','復習中'),t('Understood','理解済み'),t('Archived','保管済み')]
+export const statusNames = [t('unreviewed'),t('reviewing'),t('understood'),t('archived')]
 export const states = statuses.map((s,i) => [s,statusNames[i]!])
-export const title = (doc:Of<'document'>) => doc.title || doc.link || t('Document ','文書 ') + doc.id.slice(-8)
+export const title = (doc:Of<'document'>) => doc.title || doc.link || t('documentId',{id:doc.id.slice(-8)})
 export function dropdown(parent:HTMLElement,caption:string,options:string[][],initial = '') {
   const field = select(caption,options,initial)
   parent.append(label(caption,field))

@@ -1,4 +1,5 @@
-import { t, labels, types } from './labels'
+import { t, uiLocale } from '../copy'
+import { labels, types } from './labels'
 
 const el = (id: string) => document.getElementById(id)!
 const input = (id: string) => el(id) as HTMLInputElement
@@ -27,13 +28,13 @@ let activeTask: 'backup' | 'inspect' | 'danger' | undefined
 let confirmOpener: HTMLElement | undefined
 let confirmResolve: ((accepted: boolean) => void) | undefined
 
-document.documentElement.lang = navigator.language.startsWith('ja') ? 'ja' : 'en'
+document.documentElement.lang = uiLocale()
 for (const [id, value] of Object.entries(labels)) el(id).textContent = value
 document.title = labels.heading + ' · Yomiiro'
-choice.add(new Option(t('Choose a resolution', '選択してください'), ''))
-choice.add(new Option(t('Keep local edits', 'ローカルを優先'), 'keep'))
-choice.add(new Option(t('Replace conflicts with imported edits', '取り込む項目を優先'), 'replace'))
-choice.add(new Option(t('Copy the entire incoming set', '取り込む項目全体をコピー'), 'copy'))
+choice.add(new Option(t('chooseAResolution'), ''))
+choice.add(new Option(t('keepLocalEdits'), 'keep'))
+choice.add(new Option(t('replaceConflictsWithImportedEdits'), 'replace'))
+choice.add(new Option(t('copyTheEntireIncomingSet'), 'copy'))
 
 type Summary = { id: string, type: keyof typeof types, title?: string }
 const describe = (r: Summary) => types[r.type] + ' · ' + (r.title || r.id.slice(-12))
@@ -100,7 +101,7 @@ function start(status = '', focusId?: string) {
   worker.onerror = () => {
     tools.disabled = true
     workActions.hidden = true
-    message(t('Recovery unavailable. Reload the page.', '再読み込みしてください。'))
+    message(t('recoveryUnavailableReloadThePage'))
   }
   worker.onmessage = ({ data }) => {
     if (data.result === 'list') {
@@ -110,7 +111,7 @@ function start(status = '', focusId?: string) {
       revision = data.revision
       input('remove').disabled = !records.length
       tools.disabled = false
-      message(status || t('Local records', 'ローカルの項目数') + ' · ' + data.rows.length)
+      message(status || t('localRecordCount',{count:data.rows.length}))
       if (pendingFocus) {
         const target = document.getElementById(pendingFocus)
         pendingFocus = undefined
@@ -123,15 +124,12 @@ function start(status = '', focusId?: string) {
       a.href = url
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 30000)
-      start(t('Encrypted file prepared. Check your downloads.', '暗号化しました。ダウンロードを確認してください。'), 'backup')
+      start(t('encryptedFilePreparedCheckYour'), 'backup')
     } else if (data.result === 'preview') {
       workActions.hidden = true
       tools.hidden = true
       preview.hidden = false
-      const countsText = [
-        [t('Total', '合計'), data.total], [t('New', '追加'), data.additions],
-        [t('Unchanged', '変更なし'), data.skipped], [t('Conflicts', '競合'), data.conflicts.length],
-      ].map(([name, n]) => name + ' ' + n).join(' · ')
+      const countsText = t('restoreCounts',{total:data.total,added:data.additions,unchanged:data.skipped,conflicts:data.conflicts.length})
       el('counts').textContent = countsText
       for (const row of data.conflicts as Summary[]) {
         const item = document.createElement('li')
@@ -143,21 +141,20 @@ function start(status = '', focusId?: string) {
       choice.value = ''
       updateApplyState(hasConflicts)
       timer = window.setTimeout(() => start(
-        t('This preview expired. Review the file again.', '確認の有効期限が切れました。ファイルをもう一度確認してください。'),
+        t('thisPreviewExpiredReviewThe'),
         'inspect',
       ), 300000)
-      message(t('No library changes have been applied.', 'ライブラリにはまだ変更を適用していません。') + ' ' + countsText)
+      message(t('noLibraryChangesHaveBeen') + ' ' + countsText)
       el('previewHeading').focus()
     } else {
       const messages: Record<string, string> = {
-        restored: t('Restore complete.', '復元しました。'),
-        unchanged: t('No changes needed.', '変更はありません。'),
-        deleted: t('Deleted locally. Independent copies remain.', '削除しました。別のコピーは残ります。'),
+        restored: t('restoreComplete'),
+        unchanged: t('noChangesNeeded'),
+        deleted: t('deletedLocallyIndependentCopiesRemain'),
       }
       const returnId = activeTask === 'backup' ? 'backup' : activeTask === 'inspect' ? 'inspect' : 'deleteHeading'
       activeTask = undefined
-      start(messages[data.result] ?? t('Operation failed. Check the password, file, size or current library and retry.',
-        '失敗しました。パスワード、ファイル、サイズ、現在のデータを確認してください。'), returnId)
+      start(messages[data.result] ?? t('operationFailedCheckThePassword'), returnId)
     }
   }
   worker.postMessage({ op: 'list' })
@@ -170,7 +167,7 @@ function run(command: object, cancellable = false, task: 'backup' | 'inspect' | 
   tools.disabled = true
   workActions.hidden = !cancellable
   preview.hidden = true
-  message(t('Working locally…', 'ローカルで処理中…'))
+  message(t('workingLocally'))
   worker.postMessage({ ...command, origin })
   clearInputs()
 }
@@ -180,7 +177,7 @@ el('backup').onclick = () => {
   if (!password || password !== input('repeat').value) {
     clearInputs()
     el('password').focus()
-    return message(t('Enter matching passwords.', '同じパスワードを入力してください。'))
+    return message(t('enterMatchingPasswords'))
   }
   run({ op: 'backup', password }, true, 'backup')
 }
@@ -190,7 +187,7 @@ el('inspect').onclick = () => {
   const password = input('unlock').value
   if (!file || !password) {
     ;(file ? el('unlock') : el('file')).focus()
-    return message(t('Choose a file and enter a password.', 'ファイルとパスワードが必要です。'))
+    return message(t('chooseAFileAndEnter'))
   }
   run({ op: 'inspect', file, password }, true, 'inspect')
 }
@@ -201,7 +198,7 @@ applyBtn.onclick = () => run({ op: 'apply', choice: choice.value || undefined },
 const handleCancel = () => {
   const returnId = activeTask === 'backup' ? 'backup' : 'inspect'
   activeTask = undefined
-  start(t('Cancelled.', 'キャンセルしました。'), returnId)
+  start(t('cancelled'), returnId)
 }
 cancelWork.onclick = handleCancel
 cancelPreview.onclick = handleCancel
@@ -214,8 +211,7 @@ el('remove').onclick = async () => {
   const ok = await confirmDanger(
     el('remove'),
     labels.remove,
-    t(`Delete "${selectedText}" and any dependent notes and highlights?`,
-      `「${selectedText}」と関連するメモやハイライトを削除しますか？`),
+    t('confirmDeletingRecord',{name:selectedText}),
     labels.dangerNotice,
     labels.remove,
   )
@@ -233,14 +229,13 @@ el('reset').onclick = async () => {
   const ok = await confirmDanger(
     el('reset'),
     labels.reset,
-    t('Remove saved site permissions and exclusions? Saved highlights and notes stay in your library.',
-      '保存されたサイトのアクセス権限と除外設定を削除しますか？保存済みのハイライトとメモは残ります。'),
+    t('removeSavedSitePermissionsAnd'),
     labels.dangerNotice,
     labels.reset,
   )
   if (!ok) return
   const done = await revoke('reset')
-  message(done ? t('Permissions reset.', '権限をリセットしました。') : t('Check Chrome permissions.', 'Chrome の権限を確認してください。'))
+  message(done ? t('permissionsReset') : t('checkChromePermissions'))
   el('reset').focus()
 }
 
@@ -248,8 +243,7 @@ el('clear').onclick = async () => {
   const ok = await confirmDanger(
     el('clear'),
     labels.clear,
-    t('Erase all local records, site permissions, and study settings?',
-      'ローカルのすべての記録、サイト権限、学習設定を消去しますか？'),
+    t('eraseAllLocalRecordsSite'),
     labels.dangerNotice,
     labels.clear,
   )
@@ -257,14 +251,14 @@ el('clear').onclick = async () => {
   const expected = revision
   if (await revoke('revokeGrants')) run({ op: 'clear', revision: expected }, false, 'danger')
   else {
-    message(t('Check Chrome permissions before erasing.', '消去前に権限を確認してください。'))
+    message(t('checkChromePermissionsBeforeErasing'))
     el('clear').focus()
   }
 }
 
 const updates = new BroadcastChannel('library-revision')
 updates.onmessage = ({ data }) => {
-  if (data !== origin) start(t('Library changed. Review again.', 'データが変更されました。再確認してください。'))
+  if (data !== origin) start(t('libraryChangedReviewAgain'))
 }
 addEventListener('pagehide', () => { clearInputs(); worker.terminate() })
 addEventListener('pageshow', event => { if (event.persisted) start() })

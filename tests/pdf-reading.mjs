@@ -1,5 +1,6 @@
 import { exercise } from './safety-context.mjs'
 import assert from 'node:assert/strict'
+import { highlightCardSpacing, localized } from './ui-matrix.mjs'
 
 await exercise(async ({page,root,context}) => {
   const print = await context.newPage()
@@ -11,6 +12,16 @@ await exercise(async ({page,root,context}) => {
     await page.waitForSelector('.swatch')
   }
   await load(file,'private.pdf')
+  const persisted = () => page.evaluate(async () => {
+    const db = await new Promise(resolve => {
+      const open = indexedDB.open('yomiiro')
+      open.onsuccess = () => resolve(open.result)
+    })
+    return new Promise(resolve => {
+      const get = db.transaction('rows').objectStore('rows').getAll()
+      get.onsuccess = () => { db.close(); resolve(get.result.filter(row => row.type === 'highlight').length) }
+    })
+  })
   for (let i=0;i<2;i++) {
     assert.equal(await page.locator('article').count(),0)
     await page.evaluate(() => {
@@ -19,8 +30,10 @@ await exercise(async ({page,root,context}) => {
     })
     await page.locator('.swatch').nth(i).click()
     await page.waitForSelector('article')
+    assert.equal(await persisted(),i+1)
     assert.equal(await page.evaluate(() => CSS.highlights.size),1)
     if (!i) {
+      await highlightCardSpacing(page)
       await page.locator('article button[id^=note-]').click()
       await page.locator('article textarea').first().fill('Question?')
       await page.locator('article button[id^=save-note-]').click()
@@ -60,5 +73,11 @@ await exercise(async ({page,root,context}) => {
   assert.equal(await page.locator('#draft-document').inputValue(),'')
   await load(Buffer.concat([file,Buffer.from('\n% changed')]),'renamed.pdf')
   assert.equal(await page.locator('article').count(),0)
+  const beforeFailure = await persisted()
+  await page.locator('.swatch').first().click()
+  await page.getByRole('status').getByText(localized('Couldn’t save. Your changes weren’t applied.',
+    '保存できませんでした。変更は適用されていません。'),{exact:true}).waitFor()
+  assert.equal(await persisted(),beforeFailure)
+  console.log('PASS PDF saves with one trusted swatch click; a failed capture saves nothing')
   console.log('PASS PDF page separation, repeated quotes, notes, renamed and changed bytes')
 },false,true)

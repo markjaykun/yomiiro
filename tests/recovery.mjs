@@ -1,4 +1,5 @@
 import { exercise } from './safety-context.mjs'
+import { extensionLayoutMatrix, localized, namedAction } from './ui-matrix.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { fixture, sample, key, password, verifyDownload } from './portable.mjs'
@@ -37,6 +38,8 @@ await exercise(async ({ page, context, root }) => {
   await ready(0)
   assert.equal(await view.getAttribute('html', 'lang'), process.env.LAB_LOCALE === 'ja-JP' ? 'ja' : 'en')
   assert.equal(await view.locator('#danger-zone').evaluate(node => node.open), false)
+  await namedAction(view,'#backup','Create backup','バックアップを作成')
+  await extensionLayoutMatrix(view)
 
   await view.setViewportSize({ width: 320, height: 640 })
   assert.equal(await view.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false)
@@ -55,6 +58,9 @@ await exercise(async ({ page, context, root }) => {
   await restore(source)
   await inspect(source, 'wrong')
   await ready(10)
+  assert.equal(await view.locator('#status').textContent(),localized(
+    'Operation failed. Check the password, file, size or current library and retry.',
+    '失敗しました。パスワード、ファイル、サイズ、現在のデータを確認してください。'))
   const damaged = Buffer.from(source)
   damaged[damaged.length - 1] ^= 1
   await inspect(damaged)

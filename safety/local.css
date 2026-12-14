@@ -59,6 +59,10 @@ p { margin: 0 0 12px; }
 fieldset { padding: 0; margin: 0; border: 0; }
 blockquote { font: 18px/30px var(--quote); white-space: pre-wrap; margin: 12px 0; }
 article { padding: 12px; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; }
+.highlight-card { display: grid; gap: 12px; }
+.highlight-card > :is(blockquote, p), .highlight-card > :first-child > label { margin-block: 0; }
+.highlight-card > :first-child.row, .highlight-card > :first-child.line { font-size: 13px; line-height: 20px; }
+.highlight-card > button { justify-self: start; }
 textarea { width: 100%; resize: vertical; }
 .row, .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 #status, #feedback:not(:empty) { background: var(--soft); padding: 12px; border-radius: 16px; }

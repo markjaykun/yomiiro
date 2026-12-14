@@ -1,5 +1,6 @@
 import { libraryTest,canary } from './library-context.mjs'
 import assert from 'node:assert/strict'
+import { extensionLayoutMatrix, highlightCardSpacing, localized, namedAction } from './ui-matrix.mjs'
 await libraryTest(async (page,context) => {
   const revision = () => page.evaluate(() => new Promise((resolve,reject) => {
     const request = indexedDB.open('yomiiro')
@@ -12,11 +13,16 @@ await libraryTest(async (page,context) => {
     }
   }))
   await page.click('#nav-queue')
+  await namedAction(page,'#nav-queue','Review queue','復習待ち')
+  await extensionLayoutMatrix(page)
+  await highlightCardSpacing(page)
   assert.equal(await page.locator('article.mark').count(),1)
+  assert.equal(await page.textContent('#notice'),localized('2 results were found. 0 items are selected.','2 件 · 0 件を選択中'))
   assert.equal(await page.textContent('.note'),canary)
   assert.equal(await page.locator('img').count(),0)
   assert.equal(await page.locator('#actions').isHidden(),true)
   await page.locator('article.mark input').check()
+  assert.equal(await page.textContent('#notice'),localized('2 results were found. 1 item is selected.','2 件 · 1 件を選択中'))
   assert.equal(await page.locator('#actions').isVisible(),true)
   await page.locator('#filter-panel summary').click()
   for (const box of await page.locator('#filters input[type=checkbox]').all()) await box.check()
@@ -89,17 +95,29 @@ await libraryTest(async (page,context) => {
   assert.equal(await page.locator('article.mark').count(),1)
   await page.click('#new-note')
   await page.locator('dialog input').fill('Second document')
-  await page.locator('dialog textarea').fill('A separate saved note')
+  const editor = page.locator('dialog textarea')
+  await editor.focus()
+  const cdp = await context.newCDPSession(page)
+  try {
+    await cdp.send('Input.imeSetComposition',{text:'にほんご',selectionStart:4,selectionEnd:4})
+    assert.equal(await editor.inputValue(),'にほんご')
+    await cdp.send('Input.insertText',{text:'日本語'})
+    assert.equal(await editor.inputValue(),'日本語')
+  } finally { await cdp.detach() }
+  await page.keyboard.type(' A separate saved note')
   await page.locator('dialog button').first().click()
   await page.getByRole('button',{name:'Synthetic 読み色'}).click()
   assert.equal(await page.locator('#chip-filter-document').textContent(),'Synthetic 読み色')
   await page.locator('#filter-panel summary').click()
   await page.locator('#filter-document').selectOption({label:'Second document'})
   assert.equal(await page.getByText('A separate saved note').isVisible(),true)
+  assert.equal(await page.getByText('日本語 A separate saved note',{exact:true}).isVisible(),true)
   assert.equal(await page.locator('article.mark').count(),0)
+  assert.equal(await page.textContent('#notice'),localized('1 result was found. 0 items are selected.','1 件 · 0 件を選択中'))
   await page.click('#clear-filters')
   assert.equal(await page.locator('article.mark').count(),1)
   console.log('PASS library opening, inert notes, Japanese search, filters and deduplication')
+  console.log('PASS Chromium IME composition and committed Japanese document note')
   console.log('PASS document navigation sets a visible, editable and removable filter')
   console.log('PASS mobile Review today, focus, stale decision, no-op and skip writes')
 })

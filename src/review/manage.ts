@@ -1,29 +1,30 @@
+import { t } from '../copy'
 import { tagEditor } from '../panel/tags'
 import { edit, statuses } from '../reading/library'
 import type { Row } from '../library/records'
 import { organize, type Edit } from './organize'
 import type { Catalog } from './catalog'
-import { button, dialog, dropdown, el, input, label, line, modal, select, states, t } from './ui'
+import { button, dialog, dropdown, el, input, label, line, modal, select, states } from './ui'
 
 export type Commit = (build:(rows:Row[]) => Row[], onError?:() => void) => Promise<boolean>
 export function tools(catalog:() => Catalog,captureCommit:() => Commit) {
-  const close = () => button(t('Close','閉じる'),() => dialog.close())
-  const collections = button(t('Collections','コレクション'),() => {
+  const close = () => button(t('close'),() => dialog.close())
+  const collections = button(t('collections'),() => {
     const c = catalog()
     const commit = captureCommit()
-    const {body,open} = modal(t('Collections','コレクション'))
-    const create = t('Create collection','コレクションを作成')
-    const edit = t('Edit collection','コレクションを編集')
+    const {body,open} = modal(t('collections'))
+    const create = t('createCollection')
+    const edit = t('editCollection')
     const list = c.collections.map(g => [g.id,g.name])
-    const chosen = dropdown(body,t('Collection','コレクション'),[['',create],...list])
+    const chosen = dropdown(body,t('collection'),[['',create],...list])
     const name = input('text')
     name.required = true
     name.maxLength = 512
     const nameError = el('small')
     const formError = el('small')
-    const nameField = label(t('Name','名前'),name)
+    const nameField = label(t('name'),name)
     body.append(nameField)
-    const parent = dropdown(body,t('Parent','親'),[['',t('None','なし')],...list])
+    const parent = dropdown(body,t('parent'),[['',t('none')],...list])
     nameError.id = 'collection-name-error'
     nameError.className = 'field-error'
     name.setAttribute('aria-describedby',nameError.id)
@@ -32,11 +33,10 @@ export function tools(catalog:() => Catalog,captureCommit:() => Commit) {
     formError.className = 'field-error'
     formError.setAttribute('role','status')
     body.append(formError)
-    const failed = () => { formError.textContent = t('Couldn’t save collection changes. Close and try again.',
-      'コレクションの変更を保存できませんでした。閉じて再試行してください。') }
+    const failed = () => { formError.textContent = t('couldntSaveCollectionChangesClose') }
     const save = button(create,() => {
       if (!name.value.trim()) {
-        nameError.textContent = t('Enter a collection name.','コレクション名を入力してください。')
+        nameError.textContent = t('enterACollectionName')
         name.setAttribute('aria-invalid','true')
         name.focus()
         return
@@ -46,9 +46,8 @@ export function tools(catalog:() => Catalog,captureCommit:() => Commit) {
       }),failed)
     })
     save.className = 'primary'
-    const remove = button(t('Remove collection','コレクションを削除'),() => {
-      if (chosen.value && confirm(t('Remove this collection? Documents stay in the library.',
-        'コレクションを削除しますか？文書は残ります。')))
+    const remove = button(t('removeCollection'),() => {
+      if (chosen.value && confirm(t('removeThisCollectionDocumentsStay')))
         return commit(rows => organize(rows,{op:'remove',id:chosen.value}),failed)
     })
     remove.className = 'danger'
@@ -72,10 +71,10 @@ export function tools(catalog:() => Catalog,captureCommit:() => Commit) {
     }
     open(line(save,remove,close()),chosen)
   })
-  const tags = button(t('Tags','タグ'),() => {
+  const tags = button(t('tags'),() => {
     const c = catalog()
     const commit = captureCommit()
-    const {body,open} = modal(t('Tags','タグ'))
+    const {body,open} = modal(t('tags'))
     const counts:Record<string,number> = {}
     for (const {tag} of c.entries) counts[tag.id] = (counts[tag.id] ?? 0)+1
     const editor = tagEditor({version:'',site:'',rows:[...c.tags.values()],live:{},counts,undo:false,incomplete:false},
@@ -92,19 +91,19 @@ export function tools(catalog:() => Catalog,captureCommit:() => Commit) {
 
 export function bulk(c:Catalog,docs:boolean,ids:Set<string>,commit:Commit) {
   function apply(cmd:Edit) {
-    if (!ids.size) return alert(t('Select items first.','項目を選択してください。'))
-    if (confirm(t('Apply to selected items? Count · ','選択した項目を更新しますか？ 件数 · ')+ids.size))
+    if (!ids.size) return alert(t('selectItemsFirst'))
+    if (confirm(t('applyToSelectedItemsCount')+ids.size))
       return commit(rows => organize(rows,cmd))
   }
   if (docs) {
-    const collection = select(t('Collection','コレクション'),c.collections.map(g => [g.id,g.name]))
+    const collection = select(t('collection'),c.collections.map(g => [g.id,g.name]))
     const membership = (add:boolean) => apply({op:'membership',documents:[...ids],collection:collection.value,add})
-    return c.collections.length ? [collection,button(t('Add to collection','追加'),() => membership(true)),
-      button(t('Remove from collection','外す'),() => membership(false))] : []
+    return c.collections.length ? [collection,button(t('addToCollection'),() => membership(true)),
+      button(t('removeFromCollection'),() => membership(false))] : []
   }
-  const status = select(t('Review status','学習状態'),states)
-  const tag = select(t('Tag','タグ'),[...c.tags.values()].filter(t => !t.archived).map(t => [t.id,t.name]))
-  return [status,button(t('Set status','状態を変更'),() => apply({op:'review',ids:[...ids],
-    status:statuses[status.selectedIndex]})),tag,button(t('Retag','タグを変更'),() =>
+  const status = select(t('reviewStatus'),states)
+  const tag = select(t('tag'),[...c.tags.values()].filter(t => !t.archived).map(t => [t.id,t.name]))
+  return [status,button(t('setStatus'),() => apply({op:'review',ids:[...ids],
+    status:statuses[status.selectedIndex]})),tag,button(t('retag'),() =>
     apply({op:'review',ids:[...ids],tag:tag.value}))]
 }
