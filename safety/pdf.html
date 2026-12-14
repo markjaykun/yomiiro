@@ -8,12 +8,19 @@
 <link rel="stylesheet" href="pdf.css">
 <main>
   <header><b>読み色</b> Yomiiro · PDF</header>
+  <h1 id="heading"></h1>
   <p id="warning"></p>
-  <input type="file" accept=".pdf,application/pdf" aria-label="PDF">
+  <label id="picker-label"><span id="picker-text"></span><input id="file" type="file" accept=".pdf,application/pdf"></label>
   <p role="status" id="feedback"></p>
-  <nav></nav>
-  <details><summary></summary><canvas aria-hidden="true"></canvas></details>
-  <section id="text" tabindex="0"></section>
+  <div id="toolbar" hidden>
+    <div id="modes" class="row" role="group"></div>
+    <nav></nav>
+  </div>
+  <section id="image-region" role="region" aria-labelledby="image-heading" hidden>
+    <h2 id="image-heading" tabindex="-1"></h2>
+    <canvas aria-hidden="true"></canvas>
+  </section>
+  <section id="text" role="region" tabindex="0" hidden></section>
   <aside></aside>
 </main>
 <script src="pdf.js"></script>

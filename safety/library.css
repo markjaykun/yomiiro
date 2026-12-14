@@ -50,6 +50,12 @@ dialog[open] { display: flex; flex-direction: column; gap: 12px; }
 dialog::backdrop { background: #0b241f88; }
 .dialog-body { overflow: auto; padding: 4px; }
 .dialog-body > :not(:last-child) { margin-bottom: 12px; }
+.export-groups { display: grid; gap: 24px; }
+.export-group { display: grid; gap: 12px; }
+.export-group h3, .export-group p { margin: 0; }
+.export-checks { display: grid; gap: 4px; padding-bottom: 8px; }
+#export-error:empty, #copy-status:empty { display: none; }
+#export-error { color: var(--danger); margin: 0; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow: auto; padding: 16px;
   border: 1px solid var(--outline); border-radius: 8px; background: var(--sheet); font: 14px/20px ui-monospace, monospace; }
 #warning { display: block; padding: 12px 0; color: var(--warning); }

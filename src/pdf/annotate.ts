@@ -1,15 +1,25 @@
 import { cards, cardState } from '../panel/cards'
-import { button, row, t } from '../panel/ui'
+import { button, el, row, t } from '../panel/ui'
 import { candidates, digest, pinSelection } from '../reading/anchors'
 import { forget, session, updates, type Frame } from '../reading/session'
 import { rangeAt, scan, selected } from '../reading/surface'
 import type { Action } from '../reading/protocol'
 
-export async function annotate(text:HTMLElement, hash:string, page:number, signal:AbortSignal, report:(s:string)=>void) {
+export type PdfAnnotation = {
+  setCaptureVisible(visible:boolean): void
+  refresh(): Promise<void>
+}
+
+export async function annotate(
+  text:HTMLElement, hash:string, page:number, signal:AbortSignal,
+  report:(s:string)=>void, initialCaptureVisible = true,
+): Promise<PdfAnnotation> {
   const aside = document.querySelector('aside')!
   const binding = crypto.randomUUID()
   const sheet = new CSSStyleSheet()
   document.adoptedStyleSheets = [sheet]
+  let captureVisible = initialCaptureVisible
+  let capturePanel:HTMLElement | undefined
   signal.onabort = () => {
     CSS.highlights.clear()
     aside.replaceChildren()
@@ -59,9 +69,10 @@ export async function annotate(text:HTMLElement, hash:string, page:number, signa
     const current = await session(frame)
     const view = await current.render()
     signal.throwIfAborted()
-    async function save(action:Action) {
+    async function save(action:Action, trigger?:HTMLElement) {
       if (busy || signal.aborted) return
       busy = true
+      trigger?.setAttribute('aria-busy','true')
       try {
         const result = await current.run(action)
         if (action.op === 'capture' && typeof result === 'object' && result && 'confirmation' in result &&
@@ -77,23 +88,56 @@ export async function annotate(text:HTMLElement, hash:string, page:number, signa
         }
         await draw()
         if (target) document.getElementById(target)?.focus()
-        report(t('Updated locally','更新しました'))
+        if (action.op === 'capture') {
+          const tag = current.palette.find(item => item.id === action.tag)
+          report(tag ? t(`Saved as ${tag.name}.`,`${tag.name} として保存しました。`) : t('Updated locally','更新しました'))
+        } else {
+          report(t('Updated locally','更新しました'))
+        }
       } catch {
-        if (!signal.aborted) report(t('Check selection, page or library size.','選択範囲、ページ、容量を確認してください。'))
-      } finally { busy = false }
+        if (!signal.aborted) report(t('Couldn’t save. Your changes weren’t applied.','保存できませんでした。変更は適用されていません。'))
+      } finally {
+        trigger?.removeAttribute('aria-busy')
+        busy = false
+      }
     }
-    const controls = row()
+    const panel = el('section')
+    panel.id = 'capture-panel'
+    panel.hidden = !captureVisible
+    panel.append(el('p',t('Select text to save a highlight.','文章を選択してハイライトを保存できます。')))
+    const palette = el('div')
+    palette.className = 'palette'
     for (const tag of current.palette) {
-      const swatch = button(tag.name,() => save({op:'capture',tag:tag.id}),tag.color)
+      const swatch = button(tag.name,() => void save({op:'capture',tag:tag.id},swatch),tag.color)
+      swatch.type = 'button'
       swatch.onmousedown = event => event.preventDefault()
-      controls.append(swatch)
+      palette.append(swatch)
     }
-    if (view.undo) controls.append(button(t('Undo','元に戻す'),() => save({op:'undo'})))
-    aside.replaceChildren(controls,cards(view,save,report,state))
+    panel.append(palette)
+    if (view.undo) {
+      const undo = button(t('Undo','元に戻す'),() => void save({op:'undo'},undo))
+      undo.type = 'button'
+      panel.append(row(undo))
+    }
+    capturePanel = panel
+    aside.replaceChildren(panel,cards(view,action => save(action),report,state))
   }
   updates.onmessage = () => {
     forget()
-    void draw().catch(() => { if (!signal.aborted) aside.replaceChildren() })
+    void draw().catch(() => {
+      if (!signal.aborted) report(t('Couldn’t save. Your changes weren’t applied.','保存できませんでした。変更は適用されていません。'))
+    })
   }
   await draw()
+  return {
+    setCaptureVisible(visible:boolean) {
+      captureVisible = visible
+      if (capturePanel) capturePanel.hidden = !visible
+    },
+    async refresh() {
+      if (signal.aborted) return
+      if (capturePanel) capturePanel.inert = true
+      await draw()
+    },
+  }
 }

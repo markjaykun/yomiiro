@@ -1,4 +1,21 @@
-canvas { max-width:100%; background:white }
-#text { white-space:pre-wrap; font:1.15rem/1.7 system-ui; max-height:48vh; overflow:auto }
-#text:empty, details:has(canvas[width="0"]) { display:none }
-nav { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between }
+main { max-width: 960px; padding: 16px; display: grid; gap: 16px; }
+@media (min-width: 640px) { main { padding: 24px; } }
+#picker-label { margin: 0; }
+#toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#modes button[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); font-weight: 700; }
+canvas { display: block; width: 100%; height: auto; max-width: 100%; background: white; border: 1px solid var(--line); border-radius: 8px; }
+#text {
+  white-space: pre-wrap; font: 18px/30px var(--quote);
+  background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+}
+#text:empty { display: none; }
+aside { display: grid; gap: 24px; }
+#capture-panel { display: grid; gap: 12px; }
+#capture-panel p { margin: 0; color: var(--muted); }
+.palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (forced-colors: active) {
+  #modes button[aria-pressed="true"] {
+    background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none;
+  }
+}

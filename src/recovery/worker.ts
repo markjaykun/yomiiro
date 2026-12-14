@@ -10,9 +10,9 @@ type Request =
   | { op: 'list' }
   | { op: 'backup', password: string }
   | { op: 'inspect', password: string, file: File }
-  | { op: 'apply', choice?: Choice }
-  | { op: 'delete', revision: string, id: string }
-  | { op: 'clear', revision: string }
+  | { op: 'apply', choice?: Choice, origin?: string }
+  | { op: 'delete', revision: string, id: string, origin?: string }
+  | { op: 'clear', revision: string, origin?: string }
 
 let staged: { current: Snapshot, incoming: Row[], expires: number } | undefined
 const changes = new BroadcastChannel('library-revision')
@@ -36,7 +36,7 @@ async function run(command: Request) {
     requireValid(latest.revision === current.revision)
     if (JSON.stringify(current.rows) === JSON.stringify(rows)) return { result: 'unchanged' }
     await replace(current.revision, rows)
-    changes.postMessage('changed')
+    changes.postMessage(command.origin ?? 'changed')
     return { result: 'restored' }
   }
   const current = await read()
@@ -62,7 +62,7 @@ async function run(command: Request) {
       const clear = command.op === 'clear'
       const rows = clear ? [] : remove(current.rows, command.id)
       await replace(current.revision, rows, crypto.randomUUID(), clear)
-      changes.postMessage('changed')
+      changes.postMessage(command.origin ?? 'changed')
       return { result: 'deleted' }
     }
   }

@@ -62,9 +62,28 @@ article { padding: 12px; background: var(--sheet); border: 1px solid var(--line)
 textarea { width: 100%; resize: vertical; }
 .row, .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 #status, #feedback:not(:empty) { background: var(--soft); padding: 12px; border-radius: 16px; }
-#conflicts { max-height: 192px; overflow: auto; }
-#clear, #remove, button.danger { color: var(--danger); border-color: var(--danger); }
-@media (min-width: 400px) { article { padding: 16px; } }
+#conflicts { max-height: 192px; overflow: auto; margin: 0; padding-inline-start: 20px; }
+#clear, #remove, #reset, button.danger { color: var(--danger); border-color: var(--danger); }
+button.danger-confirm { background: var(--danger); color: var(--on-accent); border-color: var(--danger); }
+button.danger-confirm:hover { opacity: .9; background: var(--danger); border-color: var(--danger); }
+.recovery { display: grid; gap: 16px; }
+.recovery p { margin: 0; }
+.recovery #tools { display: grid; gap: 24px; }
+.recovery-card { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+#danger-zone { border-color: var(--danger); background: var(--sheet); padding: 0 16px; }
+#danger-zone > summary { color: var(--danger); }
+.danger-body { display: grid; gap: 16px; padding-bottom: 16px; }
+.danger-group { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+#apply-hint { color: var(--warning); font-size: 14px; line-height: 20px; }
+dialog {
+  width: min(560px, 100% - 32px); max-height: calc(100dvh - 32px); padding: 16px;
+  border: 1px solid var(--outline); border-radius: 16px; color: inherit; background: var(--paper);
+}
+dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+dialog::backdrop { background: #0b241f88; }
+.dialog-body { overflow: auto; padding: 4px; display: grid; gap: 12px; }
+@media (min-width: 400px) { article { padding: 16px; } dialog { padding: 24px; } }
+@media (min-width: 640px) { main.recovery { padding: 24px; } }
 @media (forced-colors: active) {
   :root {
     --paper: Canvas; --sheet: Canvas; --ink: CanvasText; --muted: CanvasText;
@@ -72,6 +91,6 @@ textarea { width: 100%; resize: vertical; }
     --soft: Canvas; --danger: ButtonText; --warning: CanvasText;
   }
   button { background: ButtonFace; color: ButtonText; }
-  button.primary { forced-color-adjust: none; }
+  button.primary, button.danger-confirm { forced-color-adjust: none; }
   button:disabled { color: GrayText; opacity: 1; }
 }

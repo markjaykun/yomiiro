@@ -26,12 +26,29 @@ await exercise(async ({page,root,context}) => {
       await page.locator('article button[id^=save-note-]').click()
       await page.waitForSelector('article .passage-note')
       await page.locator('nav button').last().click()
+      await page.getByText(/Page 2 of 2|2 ページ中 2 ページ/).waitFor()
       await page.waitForSelector('.swatch')
     }
   }
   await load(file,'renamed.pdf')
   assert.equal(await page.locator('article .passage-note').first().textContent(),'Question?')
   assert.equal(await page.evaluate(() => CSS.highlights.size),1)
+  // Flip pages while in Page image mode, then return to Text mode and confirm saved highlight positions refresh without duplicating on re-capture.
+  await page.click('#mode-image')
+  await page.locator('nav button').last().click()
+  await page.getByText(/Page 2 of 2|2 ページ中 2 ページ/).waitFor()
+  await page.locator('nav button').first().click()
+  await page.getByText(/Page 1 of 2|2 ページ中 1 ページ/).waitFor()
+  await page.click('#mode-text')
+  await page.waitForFunction(() => CSS.highlights.size === 1)
+  await page.evaluate(() => {
+    const node = document.querySelector('#text div').firstChild
+    getSelection().setBaseAndExtent(node,0,node,7)
+  })
+  page.once('dialog',dialog => dialog.accept())
+  await page.locator('.swatch').nth(1).click()
+  await page.waitForFunction(() => document.querySelectorAll('article').length === 1 && CSS.highlights.size === 1)
+  assert.equal(await page.locator('article').count(),1)
   await page.locator('article button[id^=note-]').last().click()
   await page.locator('article textarea').fill('Unsaved edit')
   await page.locator('article summary').click()

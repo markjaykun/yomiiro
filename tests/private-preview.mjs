@@ -22,7 +22,7 @@ await exercise(async ({page,root,context}) => {
   assert.equal(context.pages().length,count)
   assert.equal(page.url(),root+'pdf.html')
   await open(scan)
-  await page.getByText(/No selectable text|選択可能な文章/).waitFor()
+  await page.getByText(/This page has no selectable text|このページには選択できるテキストがありません/).waitFor()
   assert.equal(await page.locator('#text').textContent(),'')
   assert.equal(await page.evaluate(() => CSS.highlights.size),0)
   await page.reload()

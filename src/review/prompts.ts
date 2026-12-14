@@ -4,12 +4,24 @@ import type { Commit } from './manage'
 import { organize } from './organize'
 
 const builtins = [
-  [t('Personal tutor','個人指導'), 'Group the highlights by topic across sources. Start with a short menu and ask which topic to explore. Prioritize my questions. Apply tag guidance as we reach each passage. Check understanding before moving on.'],
-  [t('Technical deep dive','技術解説'), 'Explain assumptions, mechanisms and trade-offs with a worked example and a counterexample.'],
-  [t('Research assistant','研究支援'), 'Separate source claims from inference. Identify gaps, conflicting evidence and follow-up questions.'],
-  [t('Exam preparation','試験対策'), 'Quiz me on one concept at a time. Wait for my answer, then explain mistakes and suggest a review exercise.'],
-  [t('Implementation planning','実装計画'), 'Turn the ideas into small implementation steps with prerequisites, risks and tests.'],
-  [t('Socratic learning','対話学習'), 'Ask one guiding question at a time. Let me reason before giving hints or conclusions.'],
+  [t('Personal tutor','個人指導'), t(
+    'Group the highlights by topic across sources. Start with a short menu and ask which topic to explore. Prioritize my questions. Apply tag guidance as we reach each passage. Check understanding before moving on.',
+    '複数の出典のハイライトを話題ごとにまとめてください。最初に短い選択肢を示し、どの話題を掘り下げたいか尋ねてください。私の質問を優先してください。各箇所を扱うときにタグの指示を適用し、次に進む前に理解を確認してください。')],
+  [t('Technical deep dive','技術解説'), t(
+    'Explain assumptions, mechanisms and trade-offs with a worked example and a counterexample.',
+    '前提、仕組み、トレードオフを、解き方を示した具体例と反例を使って説明してください。')],
+  [t('Research assistant','研究支援'), t(
+    'Separate source claims from inference. Identify gaps, conflicting evidence and follow-up questions.',
+    '出典が述べている主張と推論を分けてください。不足している点、矛盾する証拠、追加で調べるべき質問を挙げてください。')],
+  [t('Exam preparation','試験対策'), t(
+    'Quiz me on one concept at a time. Wait for my answer, then explain mistakes and suggest a review exercise.',
+    '一度に一つの概念について問題を出してください。私の回答を待ち、間違いを説明してから復習問題を提案してください。')],
+  [t('Implementation planning','実装計画'), t(
+    'Turn the ideas into small implementation steps with prerequisites, risks and tests.',
+    'アイデアを小さな実装手順に分け、前提条件、リスク、テストを示してください。')],
+  [t('Socratic learning','対話学習'), t(
+    'Ask one guiding question at a time. Let me reason before giving hints or conclusions.',
+    '考えを深める質問を一度に一つずつしてください。ヒントや結論を示す前に、私が考える時間を取ってください。')],
 ] as const
 export function templates(c:Catalog) {
   return [...builtins.map(([name,instruction],i) => ({ id:String(i),name,instruction })),
