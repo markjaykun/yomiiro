@@ -1,0 +1,198 @@
+import { z } from 'zod'
+import { transaction } from '../library/database'
+import { allowed, allSites, commands, defaults, excludeMatches, files, isReader, isView, popupSender,
+  pattern, policySchema, type Policy, type Command } from './policy'
+import { notice, panel, panelRequest, inline, signal } from './reading'
+import { library, libraryRequest } from './library'
+import { forget, missing, updates } from '../reading/session'
+import { Sessions } from './session'
+
+const root = chrome.runtime.getURL('').slice(0, -1)
+const sessions = new Sessions()
+let generation = 0
+function invalidate() {
+  generation++
+  sessions.clear()
+  forget()
+  notice.postMessage('clear')
+}
+function access() {
+  const start = generation
+  return async (url: string) => allowed(await policy(), url, await granted()) && start === generation
+}
+async function syncTabs() {
+  for (const tab of await chrome.tabs.query({ active: true })) {
+    if (!tab.id || tab.incognito) continue
+    try {
+      await chrome.tabs.sendMessage(tab.id, { op: 'invalidate' }).catch(() => {})
+      if (tab.url && /^(https|file):/.test(tab.url) && await access()(tab.url))
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['client.js'] })
+    } catch { /* Restricted or navigating tab. */ }
+  }
+  // Refresh even if a denied page cannot send its own ready signal.
+  notice.postMessage('refresh')
+}
+
+async function policy() {
+  const value = await transaction<unknown>(['device'], 'readonly', (tx, done) => {
+    const request = tx.objectStore('device').get('policy')
+    request.onsuccess = () => done(request.result)
+  })
+  return policySchema.parse(value ?? defaults)
+}
+
+async function save(value: Policy) {
+  const checked = policySchema.parse(value)
+  await transaction(['device'], 'readwrite', (tx, done) => {
+    tx.objectStore('device').put(checked, 'policy')
+    done(undefined)
+  })
+}
+
+async function granted() {
+  const { origins = [] } = await chrome.permissions.getAll()
+  const local = await chrome.extension.isAllowedFileSchemeAccess()
+  return origins.filter(o => allSites.includes(o) ||
+    (pattern(o) === o && (o !== files || local)))
+}
+
+async function reconcile() {
+  const current = await chrome.scripting.getRegisteredContentScripts({ ids: ['access'] })
+  if (current.length) await chrome.scripting.unregisterContentScripts({ ids: ['access'] })
+  const state = await policy()
+  const matches = await granted()
+  if (!state.paused && matches.length) {
+    await chrome.scripting.registerContentScripts([{
+      id: 'access', js: ['client.js'], matches, excludeMatches: excludeMatches(state.excluded),
+      allFrames: false, world: 'ISOLATED', persistAcrossSessions: false,
+    }])
+  }
+}
+
+async function control(command: Command) {
+  const state = await policy()
+  switch (command.op) {
+    case 'status': return { ...state, origins: await granted() }
+    case 'pause': await save({ ...state, paused: command.value }); break
+    case 'exclude': {
+      const hosts = new Set(state.excluded)
+      if (command.value) hosts.add(command.host)
+      else hosts.delete(command.host)
+      await save({ ...state, excluded: [...hosts] })
+      break
+    }
+    case 'revoke':
+      await chrome.permissions.remove({ origins: command.host === 'all' ? allSites : [command.host] })
+      break
+    case 'revokeGrants':
+    case 'reset': {
+      const { origins = [] } = await chrome.permissions.getAll()
+      if (origins.length) await chrome.permissions.remove({ origins })
+      if ((await chrome.permissions.getAll()).origins?.length) return false
+      if (command.op === 'reset') await save(defaults)
+      break
+    }
+    case 'temporary': {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      const host = pattern(tab?.url ?? '')
+      if (!tab?.id || tab.incognito || !host || host === files ||
+          state.paused || state.excluded.includes(host)) return false
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['client.js'] })
+      return true
+    }
+  }
+  await reconcile()
+  await syncTabs()
+  return true
+}
+
+const request = z.union([z.strictObject({ op: z.literal('begin') }),
+  z.strictObject({ op: z.literal('verify'), token: z.uuid() })])
+
+async function reader(message: unknown, sender: chrome.runtime.MessageSender) {
+  const data = request.parse(message)
+  const tabId = sender.tab!.id!
+  const documentId = sender.documentId!
+  const version = generation
+  if (!allowed(await policy(), sender.url!, await granted())) return false
+  // Chrome can retain the sender's original URL across history.pushState.
+  // Bind the browser document to its live route in the isolated world.
+  const [check] = await chrome.scripting.executeScript({
+    target: { tabId, documentIds: [documentId] },
+    func: () => ({ epoch: globalThis.yomiiroEpoch, url: location.href }),
+  })
+  const tab = await chrome.tabs.get(tabId)
+  const live = check?.result
+  if (!check || !live?.epoch || !tab.active || tab.incognito || tab.url !== live.url ||
+      new URL(live.url).origin !== sender.origin || version !== generation || check.frameId !== 0 ||
+      check.documentId !== documentId) return false
+  return data.op === 'begin' ? sessions.issue(tabId, documentId, live.epoch)
+    : sessions.consume(tabId, documentId, live.epoch, data.token)
+}
+
+// Serialize changes with authorization checks. Deny on any validation or API error.
+let pending = Promise.resolve()
+function queue(task: () => Promise<unknown>) {
+  const work = pending.then(task)
+  pending = work.then(() => {}, () => {})
+  return work
+}
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (sender.id === chrome.runtime.id && sender.url === root + '/library.html' &&
+      sender.origin === root && sender.tab && !sender.tab.incognito && sender.frameId === 0 &&
+      sender.documentLifecycle === 'active') {
+    const request = libraryRequest.safeParse(msg)
+    if (!request.success) return false
+    const allow = access()
+    queue(() => library(request.data,sender.tab!,allow)).then(reply,() => reply(false))
+    return true
+  }
+  if (sender.id === chrome.runtime.id && sender.url === root + '/panel.html' &&
+      sender.origin === root && !sender.tab?.incognito && (sender.frameId ?? 0) === 0) {
+    const request = panelRequest.safeParse(msg)
+    if (!request.success) return false
+    const allow = access()
+    queue(() => panel(request.data,allow)).then(reply, () => reply(false))
+    return true
+  }
+  const popup = popupSender(sender, root)
+  if (popup || isView(sender, root)) {
+    const command = commands.safeParse(msg)
+    if (!command.success) return false
+    if (command.data.op !== 'status') invalidate()
+    queue(async () => {
+      if (popup) {
+        const contexts = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.POPUP] })
+        if (!contexts.some(c => !c.incognito && c.frameId === 0 &&
+          c.documentUrl === sender.url && c.documentOrigin === root)) return false
+      }
+      return control(command.data)
+    }).then(reply, () => reply(false))
+  } else if (sender.id === chrome.runtime.id && sender.tab && sender.frameId && msg?.op === 'ready') {
+    notice.postMessage('refresh')
+    reply(true)
+  } else if (isReader(sender, chrome.runtime.id)) {
+    const parsed = signal.safeParse(msg)
+    const allow = access()
+    queue(() => parsed.success ? inline(parsed.data,sender,allow) : reader(msg, sender)).then(reply, () => reply(false))
+  } else return false
+  return true
+})
+function refresh() { invalidate(); void queue(async () => { await reconcile(); await syncTabs() }).catch(() => {}) }
+chrome.permissions.onRemoved.addListener(refresh)
+chrome.permissions.onAdded.addListener(refresh)
+chrome.runtime.onStartup.addListener(refresh)
+chrome.runtime.onInstalled.addListener(refresh)
+chrome.tabs.onRemoved.addListener(id => sessions.clear(id))
+chrome.tabs.onActivated.addListener(() => {
+  invalidate()
+  void queue(syncTabs).catch(() => {})
+})
+updates.onmessage = () => { missing.clear(); refresh() }
+chrome.tabs.onUpdated.addListener((id, delta) => {
+  if (delta.url || delta.status === 'loading') {
+    void chrome.tabs.sendMessage(id,{op:'clearChild'}).catch(() => {})
+    sessions.clear(id)
+    notice.postMessage('clear')
+  }
+})

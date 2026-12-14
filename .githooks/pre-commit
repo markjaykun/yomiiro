@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+// Standalone Git hook. Run from the repository root. Filenames and matched
+// content are intentionally omitted from failure messages.
+async function check() {
+  const {execFileSync} = await import('node:child_process')
+  const git = (...args) => execFileSync('git',args,{encoding:'utf8',maxBuffer:8*1024*1024})
+  for (const role of ['AUTHOR','COMMITTER']) {
+    const identity = git('var','GIT_' + role + '_IDENT')
+    if (!/<[a-z0-9+-]+@users\.noreply\.github\.com>/i.test(identity))
+      throw Error('Use your verified GitHub no-reply email for both Git identities.')
+  }
+  const files = git('diff','--cached','--no-renames','--name-only','--diff-filter=ACMT','-z').split('\0').filter(Boolean)
+  const safeDocument = /^(?:README|PRIVACY|SECURITY|CHANGELOG|CONTRIBUTING|AGENTS)\.md$/
+  const privatePath = /(^|\/)(?:private|profiles|exports|backups|\.local|\.env(?:\.[^/]*)?|\.ssh|\.aws|node_modules|dist|build|docs)(?:\/|$)|roadmap|handoff|research|(?:^|[-_.\/])prd\b|\.(?:zip|crx|log|key|pem|p12|yomiiro)$/i
+  const secret = /-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[\w]{20,}|github_pat_[\w]{20,}|\bAKIA[A-Z0-9]{16}\b|(?:\/Users\/|\/home\/|[A-Z]:\\Users\\)[^/\\\s]+|\{\{SECURITY_CONTACT\}\}/i
+  const email = /[\w.%+-]{1,64}@([\w.-]{1,253}\.[a-z]{2,63})\b/gi
+  for (const name of files) {
+    if (privatePath.test(name) || (/\.md$/i.test(name) && !safeDocument.test(name)))
+      throw Error('Review staged paths for private material.')
+    const entry = git('ls-files','--stage','-z','--',':(literal)'+name)
+    const match = /^100(?:644|755) ([a-f0-9]+) 0\t/.exec(entry)
+    if (!match) throw Error('Review symlinks, submodules and non-regular paths.')
+    const value = git('cat-file','blob',match[1])
+    for (const [,host] of value.matchAll(email)) {
+      if (!/^(?:users\.noreply\.github\.com|example\.(?:com|org|net)|[\w.-]+\.invalid)$/i.test(host))
+        throw Error('Review personal email in staged content.')
+    }
+    if (value.includes('\0') || secret.test(value))
+      throw Error('Review staged binary, credential, personal path or unresolved contact.')
+  }
+}
+check().catch(error => {
+  console.error(error.status === undefined ? error.message : 'Unable to inspect the staged tree.')
+  process.exitCode = 1
+})

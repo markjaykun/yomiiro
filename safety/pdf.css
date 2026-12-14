@@ -1,0 +1,4 @@
+canvas { max-width:100%; background:white }
+#text { white-space:pre-wrap; font:1.15rem/1.7 system-ui; max-height:48vh; overflow:auto }
+#text:empty, details:has(canvas[width="0"]) { display:none }
+nav { display:flex; align-items:center; justify-content:space-between }

@@ -1,0 +1,38 @@
+body {
+  margin: 0;
+  min-width: 360px;
+  background: #faf9f4;
+  color: #193e36;
+  font: 16px/1.5 system-ui;
+}
+main {
+  max-width: 32rem;
+  margin: auto;
+  padding: 2rem;
+}
+small {
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+h1 {
+  font:
+    44px Georgia,
+    serif;
+  margin: 1rem 0;
+}
+button {
+  font: inherit;
+  color: white;
+  background: #175847;
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.7;
+}
+pre {
+  white-space: pre-wrap;
+  font-size: 14px;
+}

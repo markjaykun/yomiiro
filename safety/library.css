@@ -1,0 +1,45 @@
+:root {
+  --sheet:light-dark(#fffefa,#1c302c);
+  --soft:light-dark(#e4eee5,#27483e);
+  --muted:light-dark(#52675f,#a6beb5);
+  font-size:15px;
+}
+body {display:grid;grid-template-columns:16rem minmax(0,1fr)}
+aside {padding:2.5rem 1.4rem;border-right:1px solid var(--line);min-height:100vh;box-sizing:border-box}
+header {padding:0 .7rem 2rem}
+nav {display:grid;gap:.3rem;margin-bottom:2rem}
+nav button {text-align:start;border-color:transparent;font-weight:500}
+nav button[aria-current="page"] {background:var(--soft);font-weight:700}
+main {width:100%;max-width:80rem;box-sizing:border-box;margin:0 auto;padding:2.5rem 4vw}
+h1 {font:normal 2.2rem/1.25 Georgia,serif;margin:0 auto 0 0}
+h2 {font-size:1.15rem}
+h3 {margin:.3rem 0}
+.line,.row {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+#filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.8rem;margin:1.7rem 0 .6rem}
+#filters label:first-child {grid-column:span 2}
+label,small,#notice {color:var(--muted);font-size:.9rem}
+#notice {margin:.6rem 0}
+input,button,select,textarea {font:inherit;padding:.55rem .72rem;color:var(--ink);background:var(--sheet)}
+button {font-size:.9rem;font-weight:600}
+button:hover {background:var(--soft)}
+button.primary:hover {background:var(--ink)}
+input[type=checkbox] {accent-color:var(--accent);width:1.05rem;height:1.05rem;flex:none}
+#actions {padding:.8rem 0}
+article {padding:1.2rem 1.5rem;background:var(--sheet);border:1px solid var(--line);border-radius:.8rem;margin-bottom:.9rem}
+article.mark {border-inline-start:5px solid var(--color)}
+blockquote {margin:1rem 0;font:1.3rem/1.55 Georgia,serif;white-space:pre-wrap}
+.note {white-space:pre-wrap;color:var(--muted);padding-left:1rem;border-left:2px solid var(--line)}
+dialog {width:min(51rem,90vw);box-sizing:border-box;padding:1.8rem;border:1px solid var(--line);
+  border-radius:1rem;color:inherit;background:var(--paper);overflow-wrap:anywhere}
+dialog::backdrop {background:#0b241f88}
+dialog label,dialog .line,dialog .row,dialog details {margin:.75rem 0}
+dialog h2 {font-size:1.55rem}
+dialog label:has(input[type=checkbox]) {display:flex;align-items:center}
+textarea,pre {white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:border-box;max-width:100%;border:1px solid var(--line);border-radius:.5rem}
+pre {max-height:45vh;overflow:auto;padding:1rem;background:var(--sheet);font: .95rem/1.6 ui-monospace,monospace}
+#warning {display:block;padding:.8rem;line-height:1.6}
+@media(max-width:800px){
+  body {display:block} aside {min-height:auto;padding:1rem;border-bottom:1px solid var(--line)}
+  header {padding-bottom:1rem} nav {display:flex;overflow:auto;margin:0} nav button {white-space:nowrap}
+  main {padding:1.2rem} #filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

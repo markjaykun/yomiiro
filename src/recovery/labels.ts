@@ -1,0 +1,35 @@
+export const t = (en: string, jp: string) => navigator.language.startsWith('ja') ? jp : en
+
+export const labels = {
+  heading: t('Local recovery', 'ローカル復元'),
+  warning: t('Development preview · Use synthetic data only. Uninstalling can erase the local library.',
+    '開発版 · テストデータ専用です。アンインストールするとライブラリが消える場合があります。'),
+  cancel: t('Cancel and discard preview', 'キャンセルしてプレビューを破棄'),
+  backupHeading: t('Encrypted backup', '暗号化バックアップ'),
+  protection: t('Lost passwords cannot be recovered. Only the backup is encrypted. Avoid synced folders. Maximum library size for this preview is 8 MiB.',
+    'パスワードは再発行できません。暗号化の対象はバックアップのみです。同期フォルダーを避けてください。開発版の上限は 8 MiB です。'),
+  passwordLabel: t('New backup password', '新しいパスワード'),
+  repeatLabel: t('Repeat password', 'パスワードを再入力'),
+  backup: t('Encrypt and download', '暗号化してダウンロード'),
+  restoreHeading: t('Restore from a backup', 'バックアップから復元'),
+  fileLabel: t('Encrypted file', '暗号化ファイル'),
+  unlockLabel: t('Backup password', 'バックアップのパスワード'),
+  inspect: t('Review changes', '変更内容を確認'),
+  deleteHeading: t('Manage local data', 'ローカルデータの管理'),
+  recordLabel: t('Record', '項目'),
+  remove: t('Delete selected record', '選択した項目を削除'),
+  clear: t('Erase local data and settings', 'すべてのデータと設定を消去'),
+  reset: t('Revoke site grants and reset exclusions', 'サイトの許可を取り消し、除外をリセット'),
+  previewHeading: t('Review before restoring', '復元内容の確認'),
+  choiceLabel: t('Resolve all conflicts', 'すべての競合を解決'),
+  disclosure: t('Restore may bring back deleted data. Copy creates a separate, detached set without changing your existing preferences. Device permissions are never imported. Preview expires in five minutes.',
+    '削除済みデータが復元される場合があります。コピーは現在の設定を保持し、未接続の項目を別途作成します。デバイスの権限は取り込みません。確認の有効期限は5分です。'),
+  apply: t('Confirm restore', '復元を確定'),
+}
+export const types = {
+  document: t('Document', '文書'), highlight: t('Highlight', 'ハイライト'),
+  snapshot: t('Snapshot', 'スナップショット'), note: t('Note', 'メモ'),
+  tag: t('Tag', 'タグ'), collection: t('Collection', 'コレクション'),
+  membership: t('Collection link', '所属'), prompt: t('Prompt', 'プロンプト'),
+  preferences: t('Preferences', '設定'), segment: t('Range', '範囲'),
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yomiiro · 読み色</title>
+<link rel="stylesheet" href="local.css">
+<main>
+  <header><b>読み色</b> Yomiiro</header>
+  <h1 id="heading"></h1>
+  <p id="warning"></p>
+  <p id="status" role="status"></p>
+  <button hidden id="cancel"></button>
+  <fieldset id="tools" disabled>
+    <section>
+      <h2 id="backupHeading"></h2>
+      <p id="protection"></p>
+      <label><span id="passwordLabel"></span><input id="password" type="password" autocomplete="new-password"></label>
+      <label><span id="repeatLabel"></span><input id="repeat" type="password" autocomplete="new-password"></label>
+      <button class="primary" id="backup"></button>
+    </section>
+    <section>
+      <h2 id="restoreHeading"></h2>
+      <label><span id="fileLabel"></span><input type="file" id="file" accept=".yomiiro"></label>
+      <label><span id="unlockLabel"></span><input type="password" id="unlock" autocomplete="off"></label>
+      <button id="inspect"></button>
+    </section>
+    <section>
+      <h2 id="deleteHeading"></h2>
+      <label><span id="recordLabel"></span><select id="records"></select></label>
+      <button id="remove"></button>
+      <button id="clear"></button>
+      <button id="reset"></button>
+    </section>
+  </fieldset>
+  <section id="preview" hidden>
+    <h2 id="previewHeading"></h2>
+    <p id="counts"></p>
+    <ul id="conflicts"></ul>
+    <label id="resolution"><span id="choiceLabel"></span><select id="choice"></select></label>
+    <p id="disclosure"></p>
+    <button class="primary" id="apply"></button>
+  </section>
+</main>
+<script src="recovery.js"></script>
+</html>

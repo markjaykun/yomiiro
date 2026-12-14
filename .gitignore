@@ -1,0 +1,33 @@
+# Local material
+.local/
+private/
+profiles/
+exports/
+backups/
+*.yomiiro
+*.key
+*.pem
+*.p12
+*.env
+.env.*
+*PRD*.md
+*roadmap*.md
+*ROADMAP*.md
+*research*.md
+*handoff*.md
+
+# Build and test artifacts
+node_modules/
+build/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.zip
+*.crx
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

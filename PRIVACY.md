@@ -1,0 +1,51 @@
+# Privacy in the private preview · プライバシーについて
+
+**Use synthetic data only.** This notice covers the unpacked extension. The feasibility lab and development tools are separate. [Report a concern](SECURITY.md).
+
+## What stays in Chrome
+
+Yomiiro stores your library in the extension's local IndexedDB. It requires no account or server and does not use browser sync for reading data. The extension has no analytics, tracking, remote AI calls or automatic uploads. Sites you visit, Chrome itself and other software on your device can make their own requests.
+
+- On a permitted page, the reader examines visible text to locate existing marks. Selecting a tag saves your quote, position and up to 64 Unicode code points of context on each side. For repeated text, a local digest of matching positions can distinguish identical passages. It stores no additional words. Continuous mode can save further selections until you exit. A site can observe your selection and visible marks.
+- A document key is derived from the page address, conversation route, local HTML path and visible text or PDF contents. A digest can still identify known material. File paths and PDF files are excluded from the library. Text you select or type can contain identifying information.
+- Your notes, tags, review status, collections and study settings stay in the profile. Saving a title and link or a visible-text snapshot takes a separate action. Paths can be sensitive even after credentials, queries and fragments are removed. A snapshot can include unrelated visible text.
+
+## Control access
+
+The toolbar uses `activeTab` to inspect the current tab on request, `scripting` for authorized reading and `sidePanel` for the reading panel. No site access is required at installation. A saved HTTPS host grant covers all ports. The broader all-HTTPS option is separate. Embedded reading requires both sites. Local HTML needs a file grant and Chrome's file access switch. Opening a saved PDF uses a picker. Incognito is disabled.
+
+Pause, exclude a site or revoke grants from the toolbar. These controls affect page access. They leave saved records intact.
+
+## What can leave your device
+
+Review the exact output before copying or downloading. Markdown, study JSON and AI prompts are readable. For example, a quote-only export of “blue sky” can omit the URL but still disclose the words. Check passage notes and separately selected document notes. Clearing a scope filter can change the selection. Clipboard history, other apps and synced folders may keep copies. You choose whether to share anything with a provider.
+
+Only backups use password encryption. The live library is readable to someone with sufficient profile access. Under **Local recovery**, use a unique password, keep it separately and avoid synced folders. There is no password reset. Uninstalling may erase your library.
+
+Delete a passage or document, or use **Erase local data and settings** to clear the library and revoke grants. Deleting a document removes its associated notes, snapshots and marks. Deletion cannot erase external copies or guarantee removal of disk remnants. Restoring a backup can bring deleted items back.
+
+## 日本語
+
+**開発版では架空のテストデータだけを使用してください。** この説明は展開して読み込む拡張機能が対象です。検証用の実験環境や開発ツールは別です。[問題の報告方法](SECURITY.md)
+
+### Chrome に保存する情報
+
+ライブラリは拡張機能の IndexedDB に保存します。アカウントやサーバーは不要です。読書データにブラウザーの同期機能は使いません。アクセス解析、追跡、外部 AI の呼び出し、自動送信は行いません。閲覧先のサイトや Chrome、他のアプリは独自に通信する場合があります。
+
+- 許可したページでは、保存済みの箇所を見つけるために表示中の文章を調べます。タグを選ぶと、引用、位置、前後それぞれ最大64コードポイントの文章を保存します。同じ文章が繰り返される場合は、選んだ箇所を区別するため、一致する位置のハッシュ値を端末内に保存することがあります。追加の文章は保存しません。連続モードでは終了するまで次の選択も保存されます。サイト側から選択範囲や表示した印が見える場合があります。
+- ページのアドレス、会話のパス、ローカル HTML のファイルパスと表示テキスト、または PDF の内容から識別用のハッシュ値を作ります。既知の資料と照合できる場合があります。ファイルのパスや PDF 本体は保存しませんが、引用や入力した文章自体に個人情報が含まれる場合があります。
+- メモ、タグ、学習状態、コレクション、学習設定はプロファイル内に保存します。タイトルとリンク、表示中の本文は個別に保存を選べます。認証情報、クエリ、フラグメントを除いても URL のパスに機密情報が残る場合があります。本文には無関係な文章も含まれます。
+
+### 権限と共有
+
+インストール時にサイトの許可は不要です。ツールバーの操作時に現在のタブを確認するための `activeTab`、許可したページで読むための `scripting`、読書パネル用の `sidePanel` を使います。HTTPS の許可は対象ホストの全ポートに適用されます。全 HTTPS サイトの許可は別に選びます。埋め込みには両方のサイトの許可が必要です。ローカル HTML にはファイルの許可と Chrome 側の設定が必要です。保存済み PDF はファイル選択画面で開きます。シークレットモードでは動作しません。
+
+ツールバーから一時停止、サイトの除外、許可の取り消しができます。保存済みの記録は残ります。
+
+コピーやダウンロードの前に出力全体を確認してください。Markdown、学習用 JSON、AI 用の指示文は平文です。URL を省いても引用した文章は相手に伝わります。範囲の変更後は、箇所のメモと個別に選んだ文書メモも確認してください。クリップボード履歴、他のアプリ、同期フォルダーにコピーが残る場合があります。外部サービスに渡すかどうかは利用者が決めます。
+
+### バックアップと削除
+
+暗号化するのはバックアップだけです。プロファイルへの十分なアクセス権があればライブラリを読めます。「ローカル復元」で専用のパスワードを設定し、ファイルとは別に保管してください。同期フォルダーは避けてください。パスワードは再発行できません。アンインストールするとデータが消える場合があります。
+
+ハイライトや文書は個別に削除できます。文書を削除すると関連するメモ、本文、ハイライトも消えます。「すべてのデータと設定を消去」でライブラリの消去と許可の取り消しができます。外部のコピーは残り、ディスク上の痕跡の完全な消去は保証できません。復元すると削除した記録が戻る場合があります。

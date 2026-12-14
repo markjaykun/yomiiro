@@ -1,0 +1,32 @@
+{
+  "name": "yomiiro",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "vitest run",
+    "test:browser": "npm run build && node tests/browser.mjs",
+    "check": "npm test && npm run test:browser",
+    "check:dependencies": "npm audit --audit-level=low && npm audit signatures && npm outdated",
+    "test:phase0": "npm test && npm run build && node tests/matrix.mjs",
+    "test:phase1": "npm test && npm run build:safety && node tests/matrix.mjs --safety",
+    "test:phase2": "npm test && npm run build:safety && node tests/matrix.mjs --reading",
+    "test:phase3": "npm test && npm run build:safety && node tests/matrix.mjs --review",
+    "test:phase4": "npm test && npm run build:safety && node tests/matrix.mjs --coverage",
+    "test:phase5": "npm test && npm run check:package && node tests/matrix.mjs --private",
+    "package:private": "npm run build:safety && node scripts/package.mjs",
+    "check:package": "npm run package:private && node tests/package.mjs && node scripts/reproduce.mjs",
+    "build:safety": "tsc --noEmit && node build-safety.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "pdfjs-dist": "6.5.438",
+    "playwright-core": "1.66.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  }
+}
