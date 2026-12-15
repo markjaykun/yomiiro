@@ -12,7 +12,7 @@ assert.ok(process.argv.length === (write ? 3 : 2),'Use no arguments for preview 
 const head = cli('git','rev-parse','HEAD')
 function verify() {
   const remote = api('')
-  assert.ok(remote.id === 1496009403 && remote.private && remote.default_branch === 'main','Only private main is supported')
+  assert.ok(remote.id === 1497286683 && remote.private && remote.default_branch === 'main','Only private main is supported')
   const branch = api('/branches/main')
   assert.ok(branch.protected && branch.commit.sha === head,'Use the current protected main')
   assert.equal(cli('git','status','--porcelain'),'','Use a clean checkout')
