@@ -166,7 +166,7 @@ await exercise(async ({page,root,context}) => {
   page.once('dialog',dialog => dialog.accept())
   await page.locator('article details button.danger').click()
   await page.waitForSelector('article',{state:'detached'})
-  assert.equal(await page.locator('#note-document').getAttribute('aria-disabled'),'false')
+  await page.locator('#note-document[aria-disabled="false"]').waitFor()
   await page.locator('#note-document').click()
   assert.equal(await page.locator('#draft-document').inputValue(),'')
   await load(Buffer.concat([file,Buffer.from('\n% changed')]),'renamed.pdf')
@@ -208,8 +208,12 @@ await exercise(async ({page,root,context}) => {
   await pdfButton(page,context,localized('Keep color','同じ色で続ける'))
   await pdfButton(page,context,localized('Interesting idea','興味深い考え'))
   await page.locator('#highlight-paint > div').first().waitFor()
+  // Paint can arrive before the save finishes and the toolbar accepts input.
+  const idlePalette = page.locator('#page-well > div.pass-through')
+  await idlePalette.waitFor()
   await selectPdf(page,1)
   await page.waitForFunction(() => document.querySelectorAll('#highlight-paint > div').length === 2)
+  await idlePalette.waitFor()
   await page.evaluate(() => window.scrollBy(0,350))
   await page.waitForFunction(() => {
     const top = document.getElementById('toolbar').getBoundingClientRect().bottom
