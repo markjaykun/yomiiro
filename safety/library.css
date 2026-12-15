@@ -37,6 +37,10 @@ label, #notice { color: var(--muted); }
 .review-outcomes { align-items: stretch; }
 .pick { position: relative; flex: none; justify-content: center; width: 44px; cursor: pointer; }
 .pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.document-card { display: grid; gap: 16px; padding: 16px; }
+.document-card p { margin: 0; }
+.document-card-collections { color: var(--muted); font-size: 14px; line-height: 20px; }
+.document-card-note { display: grid; gap: 8px; justify-items: start; }
 article.mark { border-inline-start: 5px solid var(--color); }
 .field-error:not(:empty) { color: var(--danger); }
 .dialog-body details label { margin-block: 8px; }
@@ -60,6 +64,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow
   border: 1px solid var(--outline); border-radius: 8px; background: var(--sheet); font: 14px/20px ui-monospace, monospace; }
 #warning { display: block; padding: 12px 0; color: var(--warning); }
 @media (min-width: 400px) {
+  .document-card { padding: 20px; }
   dialog { padding: 24px; }
   #review-start section { padding: 16px; }
 }

@@ -237,18 +237,30 @@ function results(message = '') {
     if (filter.oldest) sources.reverse()
     for (const d of sources) cards.push(() => {
       const card = el('article')
+      card.className = 'document-card'
       const open = button(title(d),() => navigate('marks',d.id))
       card.append(line(check(chosenDocs,d.id,title(d)),open,el('small',d.link ? new URL(d.link).host : kinds[d.kind])))
       const assigned = new Set(c.memberships.get(d.id)?.map(m => m.collection))
-      card.append(el('p',c.collections.filter(g => assigned.has(g.id)).map(g => g.name).join(' · ')))
+      const collections = c.collections.filter(g => assigned.has(g.id)).map(g => g.name)
+      if (collections.length) {
+        const names = el('p',collections.join(' · '))
+        names.className = 'document-card-collections'
+        card.append(names)
+      }
       const remove = (id:string) => confirm(t('permanentlyRemoveThisSavedData')) &&
         commit(rows => organize(rows,{op:'remove',id}))
-      if (d.link || d.title) card.append(button(t('forgetTitleUrl'),() =>
+      const controls = line()
+      if (d.link || d.title) controls.append(button(t('forgetTitleUrl'),() =>
         commit(rows => organize(rows,{op:'unlink',id:d.id}))))
       for (const s of c.snapshots.get(d.id) ?? [])
-        card.append(button(t('deleteSnapshot'),() => remove(s.id)))
-      for (const n of documentNotes.filter(n => n.document === d.id))
-        card.append(el('p',n.text),button(t('deleteNote'),() => remove(n.id)))
+        controls.append(button(t('deleteSnapshot'),() => remove(s.id)))
+      if (controls.childElementCount) card.append(controls)
+      for (const n of documentNotes.filter(n => n.document === d.id)) {
+        const note = el('div')
+        note.className = 'document-card-note'
+        note.append(el('p',n.text),button(t('deleteNote'),() => remove(n.id)))
+        card.append(note)
+      }
       return card
     })
   } else {
