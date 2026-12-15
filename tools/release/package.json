@@ -2,7 +2,7 @@
   "name": "yomiiro-release-tools",
   "private": true,
   "dependencies": {
-    "release-please": "17.12.0"
+    "release-please": "17.12.1"
   },
   "overrides": {
     "node-html-parser": "9.0.22"
