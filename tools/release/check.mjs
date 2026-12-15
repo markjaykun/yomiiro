@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { verifyManifest } from '../../scripts/inspect.mjs'
 import { verifyTarget } from './guard.mjs'
 import { Manifest } from 'release-please'
 
@@ -36,6 +37,11 @@ for (const {path:name,updater,createIfMissing} of pr.updates) {
     changes.set(name,updater.updateContent(existsSync(path(name)) ? read(name) : undefined))
 }
 const next = JSON.parse(changes.get('safety/manifest.json'))
+const draftManifest = changes.get('safety/manifest.json')
+verifyManifest(draftManifest,next.version)
+assert.throws(() => verifyManifest(draftManifest,current.version))
+assert.throws(() => verifyManifest(draftManifest.replace('"activeTab"','"history"'),next.version),/manifest changes/)
+assert.throws(() => verifyManifest(draftManifest.replace(next.version,'0.1.65536'),'0.1.65536'))
 const [major,minor,patch] = current.version.split('.').map(Number)
 assert.equal(next.version,[major,minor,patch+1].join('.'))
 assert.deepEqual(next,{...current,version:next.version})

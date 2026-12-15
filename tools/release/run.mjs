@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
+import { verifyManifest } from '../../scripts/inspect.mjs'
 import { verifyTarget } from './guard.mjs'
 import { GitHub, Manifest } from 'release-please'
 
@@ -33,6 +34,7 @@ try {
       '.release-please-manifest.json','CHANGELOG.md','package-lock.json','package.json','safety/manifest.json',
     ])
     const version = JSON.parse(files.get('safety/manifest.json').content).version
+    verifyManifest(files.get('safety/manifest.json').content,version)
     assert.match(version,/^\d+\.\d+\.\d+$/)
     assert.equal(JSON.parse(files.get('package.json').content).version,version)
     assert.equal(JSON.parse(files.get('package-lock.json').content).version,version)
