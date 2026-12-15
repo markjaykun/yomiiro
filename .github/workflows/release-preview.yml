@@ -1,0 +1,44 @@
+name: Prepare release PR
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: prepare-release-pr
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository_id == '1497286683' && github.ref == 'refs/heads/main' && github.ref_protected && github.actor == 'markjaykun' && github.triggering_actor == 'markjaykun'
+    runs-on: ubuntu-24.04
+    environment: release-draft
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --prefix tools/release --ignore-scripts --no-audit --no-fund
+      - run: node tools/release/check.mjs
+      - name: Create a short-lived token for this repository
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: yomiiro
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - name: Prepare a draft for human review
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VISIBILITY: ${{ github.event.repository.visibility }}
+        run: |
+          case "$VISIBILITY" in
+            private) node tools/release/run.mjs --draft ;;
+            public) node tools/release/run.mjs --public --draft ;;
+            *) exit 1 ;;
+          esac

@@ -18,9 +18,23 @@ For browser tests use Chrome for Testing. Set `CHROME_FLOOR_PATH` and `CHROME_ST
 
 Run `npm run check:dependencies` for registry audits, signature checks and version checks. Explain changes to package locks, permissions, storage formats, security boundaries or third-party notices. Document remaining risks and tests you could not run.
 
-## Maintainer release preview
+## Checks and change history
 
-Run `npm ci --prefix tools/release --ignore-scripts` and `node tools/release/check.mjs` to test version updates offline after installation. On clean, protected main, `node tools/release/run.mjs` uses GitHub CLI authentication to preview changes. Only an authorized maintainer should add `--draft` to open or update a draft pull request. Publication is a separate manual decision.
+Run development checks locally. On public pull requests targeting main, a time-limited GitHub-hosted Linux job runs unit, packaging and release-tool checks with read-only repository access. It uses no release credentials. Keep browser and accessibility testing on disposable local profiles.
+
+Use a Conventional Commit title such as `fix: keep a PDF note after zooming`. Explain user-visible changes in the PR. Release Please proposes entries in [CHANGELOG.md](CHANGELOG.md) from merged commits. Review the generated notes for accuracy and remove private examples before merging. Leave older entries intact.
+
+## Preparing a release PR
+
+Run `npm ci --prefix tools/release --ignore-scripts` and `node tools/release/check.mjs` for an offline simulation after installation. On clean, protected main, `node tools/release/run.mjs` uses GitHub CLI authentication to preview changes. Add `--public` for a public repository. A maintainer can append `--draft` to create or update a draft.
+
+For hosted preparation, the owner selects **Actions → Prepare release PR → Run workflow** on main. The workflow checks the repository identity, visibility and protected head before writing. It uses a short-lived GitHub App token. The owner reviews the changelog and version files, marks the PR ready, approves and merges it. The workflow has no approval, merge, tagging or publishing step.
+
+### One-time GitHub App setup
+
+1. Create a dedicated GitHub App without webhooks. Grant repository read/write for Contents, Pull requests and Issues (for labels). Install only on Yomiiro. Grant no protection bypass.
+2. Restrict the **release-draft** environment to the main branch. Set its variable `RELEASE_APP_CLIENT_ID` and environment secret `RELEASE_APP_PRIVATE_KEY`. Keep the key out of source control, chat, job logs and contributor workflows.
+3. Keep the default Actions token read-only. Review changes to workflows and release scripts before dispatch. If the environment cannot be restricted to main, use the local preview and draft commands instead.
 
 ## Keep personal email out of commits
 
