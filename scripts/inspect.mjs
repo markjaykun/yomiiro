@@ -12,15 +12,24 @@ const expected = [
   'recovery.js','recovery-worker.js',
 ].sort()
 
+// Only the version may vary. Keep the reviewed byte digest for every other field,
+// including permissions, sandbox, CSP, whitespace and duplicate JSON keys.
+export function verifyManifest(bytes,version) {
+  assert.match(version,/^(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$/)
+  assert.ok(version !== '0.0.0' && version.split('.').every(n => Number(n) <= 65535))
+  assert.equal(JSON.parse(bytes).version,version,'Extension and package versions must match')
+  const source = bytes.toString()
+  const pinned = source.replace('"version": "' + version + '"','"version": "0.1.0"')
+  assert.equal(sha256(pinned),
+    'bc11ac6f1ae96ecb42a06a7de7a6c537f94c6adadcdfde0e827f26682a8a1173','Review manifest changes')
+}
+
 export function inspect(dir) {
   const entries = readdirSync(dir,{withFileTypes:true})
   assert.deepEqual(entries.map(e => e.name).sort(),expected,'Unexpected package contents')
   assert.ok(entries.every(e => e.isFile()),'Regular files only')
   const files = new Map(expected.map(name => [name,readFileSync(join(dir,name))]))
-  // Deliberately pin the complete reviewed manifest, including permissions,
-  // incognito policy, worker, sandbox, CSP and all entry points.
-  assert.equal(sha256(files.get('manifest.json')),
-    'bc11ac6f1ae96ecb42a06a7de7a6c537f94c6adadcdfde0e827f26682a8a1173','Review manifest changes')
+  verifyManifest(files.get('manifest.json'),JSON.parse(readFileSync('package.json')).version)
   assert.deepEqual(files.get('LICENSE.txt'),readFileSync('LICENSE'))
   // Recheck upstream worker components before changing this pin.
   assert.equal(sha256(files.get('THIRD-PARTY.txt')),

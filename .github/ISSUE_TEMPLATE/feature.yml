@@ -1,0 +1,17 @@
+name: Feature request · 機能の提案
+description: Suggest an improvement to a reading or review task.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Give a fictional example. Omit personal details and real reading material.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What change would help?
+      description: Consider keyboard use, offline behavior, new permissions and what data would be saved.
+    validations:
+      required: true

@@ -10,7 +10,12 @@ async function check() {
       throw Error('Use your verified GitHub no-reply email for both Git identities.')
   }
   const files = git('diff','--cached','--no-renames','--name-only','--diff-filter=ACMT','-z').split('\0').filter(Boolean)
-  const safeDocument = /^(?:README|PRIVACY|SECURITY|CHANGELOG|CONTRIBUTING|AGENTS)\.md$/
+  const safeDocument = /^(?:README|PRIVACY|SECURITY|CHANGELOG|CONTRIBUTING|AGENTS|CODE_OF_CONDUCT|\.github\/pull_request_template)\.md$/
+  // Pin individually reviewed synthetic screenshots. All other binaries stay blocked.
+  const screenshots = new Map([
+    ['.github/images/reader.png','4af1dba81ea789488ba41cf6ee112f623788bee21d97fc8a9912e8231452d221'],
+    ['.github/images/library.png','0856705383783a5f3b59db9299c63173fdae29891b2bf3ddb217eb5fea649199'],
+  ])
   const privatePath = /(^|\/)(?:private|profiles|exports|backups|\.local|\.env(?:\.[^/]*)?|\.ssh|\.aws|node_modules|dist|build|docs)(?:\/|$)|roadmap|handoff|research|(?:^|[-_.\/])prd\b|\.(?:zip|crx|log|key|pem|p12|yomiiro)$/i
   const secret = /-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[\w]{20,}|github_pat_[\w]{20,}|\bAKIA[A-Z0-9]{16}\b|(?:\/Users\/|\/home\/|[A-Z]:\\Users\\)[^/\\\s]+|\{\{SECURITY_CONTACT\}\}/i
   const email = /[\w.%+-]{1,64}@([\w.-]{1,253}\.[a-z]{2,63})\b/gi
@@ -20,6 +25,13 @@ async function check() {
     const entry = git('ls-files','--stage','-z','--',':(literal)'+name)
     const match = /^100(?:644|755) ([a-f0-9]+) 0\t/.exec(entry)
     if (!match) throw Error('Review symlinks, submodules and non-regular paths.')
+    if (screenshots.has(name)) {
+      const {createHash} = await import('node:crypto')
+      const bytes = execFileSync('git',['cat-file','blob',match[1]])
+      if (createHash('sha256').update(bytes).digest('hex') !== screenshots.get(name))
+        throw Error('Review the synthetic screenshot before updating its digest.')
+      continue
+    }
     const value = git('cat-file','blob',match[1])
     for (const [,host] of value.matchAll(email)) {
       if (!/^(?:users\.noreply\.github\.com|example\.(?:com|org|net)|[\w.-]+\.invalid)$/i.test(host))

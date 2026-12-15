@@ -158,7 +158,10 @@ await exercise(async ({page,root,context}) => {
   await selectPdf(page)
   page.once('dialog',dialog => dialog.accept())
   await page.keyboard.press('2')
-  await page.waitForFunction(() => document.querySelectorAll('article').length === 1 && document.querySelectorAll('#highlight-paint > div').length === 1)
+  // Both the old and replacement views have one mark. Wait for the new tag.
+  await page.locator('article strong[id^=tag-]').filter({hasText:localized('Unclear','疑問')}).waitFor()
+  assert.equal(await page.locator('.card-sections > section:last-child .passage-note').textContent(),'Question?')
+  assert.equal(await page.locator('#highlight-paint > div').count(),1)
   assert.equal(await page.locator('article').count(),1)
   await page.locator('article button[id^=note-]').last().click()
   await page.locator('article textarea').fill('Unsaved edit')
