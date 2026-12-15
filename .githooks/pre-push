@@ -1,0 +1,21 @@
+#!/bin/sh
+# Review newly introduced commits, including commits made outside this clone.
+set -eu
+export GIT_NO_REPLACE_OBJECTS=1
+while read -r local_ref tip remote_ref base; do
+  case "$tip" in *[!0]*) ;; *) continue ;; esac
+  case "$base" in
+    *[!0]*) range="$base..$tip" ;;
+    *)
+      range="$tip"
+      if git rev-parse --verify -q "refs/remotes/$1/main^{commit}" >/dev/null; then
+        range="refs/remotes/$1/main..$tip"
+      fi ;;
+  esac
+  identities=$(git log --format='%ae%n%ce' "$range") || exit 1
+  [ -n "$identities" ] || continue
+  if printf '%s\n' "$identities" | LC_ALL=C grep -Eivq '^([a-z0-9+-]+(\[bot\])?@users\.noreply\.github\.com|noreply@github\.com)$'; then
+    echo 'Push blocked. Review author and committer emails in outgoing commits.' >&2
+    exit 1
+  fi
+done

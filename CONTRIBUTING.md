@@ -21,3 +21,9 @@ Run `npm run check:dependencies` for registry audits, signature checks and versi
 ## Maintainer release preview
 
 Run `npm ci --prefix tools/release --ignore-scripts` and `node tools/release/check.mjs` to test version updates offline after installation. On clean, protected main, `node tools/release/run.mjs` uses GitHub CLI authentication to preview changes. Only an authorized maintainer should add `--draft` to open or update a draft pull request. Publication is a separate manual decision.
+
+## Keep personal email out of commits
+
+Enable **Keep my email addresses private** and **Block command line pushes that expose my email** in [GitHub email settings](https://github.com/settings/emails) before merging on GitHub. Copy the no-reply address shown there. In each trusted clone, review the hooks, run `git config --local user.email "YOUR_GITHUB_NOREPLY_ADDRESS"` with that address and run `git config --local core.hooksPath .githooks`. Check both identities with `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`.
+
+Local hooks check staged content and outgoing commit identities. They cannot inspect commits created on GitHub. Verify the selected email before confirming a web merge. Keep private addresses out of commit messages and co-author trailers too.
