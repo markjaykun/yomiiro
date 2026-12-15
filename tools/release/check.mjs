@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { verifyTarget } from './guard.mjs'
 import { Manifest } from 'release-please'
 
 const path = name => new URL('../../'+name,import.meta.url)
@@ -50,3 +51,17 @@ assert.match(updated.slice(0,updated.indexOf(history.slice(firstVersion).trimEnd
 assert.equal(updated.match(/^# Changelog$/gm)?.length,1)
 assert.equal(json('release-please-config.json').packages['.']['skip-github-release'],true)
 console.log('PASS offline draft PR, changelog and synchronized versions',next.version)
+
+const branch = { protected:true, commit:{sha:base} }
+for (const visibility of ['private','public']) {
+  const remote = { id:1497286683, full_name:'markjaykun/yomiiro', default_branch:'main',
+    visibility, private:visibility === 'private' }
+  verifyTarget(remote,branch,base,visibility)
+  for (const change of [{id:0},{full_name:'example/fork'},{default_branch:'other'},
+      {visibility:'internal'},{private:!remote.private}])
+    assert.throws(() => verifyTarget({...remote,...change},branch,base,visibility))
+  assert.throws(() => verifyTarget(remote,branch,base,remote.private ? 'public' : 'private'))
+  assert.throws(() => verifyTarget(remote,{...branch,protected:false},base,visibility))
+  assert.throws(() => verifyTarget(remote,branch,'outdated',visibility))
+}
+console.log('PASS private and public release target checks')
