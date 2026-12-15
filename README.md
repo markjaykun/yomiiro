@@ -6,9 +6,9 @@ Highlight a passage, add a question and come back to it in Chrome. Yomiiro keeps
 
 ## Try it
 
-1. Grant access to one HTTPS site from the toolbar. Select text and choose the red **Unclear** tag. Add a question and reload. If the reader cannot verify a passage, select the intended occurrence and choose **Reconnect**.
-2. For a saved PDF, open the extension’s PDF reader. Compare the page image with the extracted text below it. Highlight the extracted text. Scans without selectable text need a document note.
-3. Open the library and group documents in a collection. Mark a passage understood to take it out of the review queue. Its color stays the same.
+1. On an HTTPS page, open Yomiiro and allow just this site. Select a phrase and choose **Unclear** in the inline toolbar. Add a question in the reading panel. Reload to check that the same occurrence returns. Use **Reconnect** if the text no longer matches.
+2. Choose **Open a PDF** and pick or drop a saved file. Select text directly on the rendered page, choose a tag and open **Passages and notes**. If alignment fails, choose **Read extracted text** and compare it with the image. Scans without selectable text have no OCR.
+3. In the library, narrow the list by tag, site or collection. **Review today** offers up to five eligible passages. Mark one understood to remove it from the queue without changing its color.
 4. Preview Markdown, JSON or a study prompt before copying or downloading. You choose whether to share it. Yomiiro makes no AI calls.
 
 ## Your data

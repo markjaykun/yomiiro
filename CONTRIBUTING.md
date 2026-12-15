@@ -27,3 +27,13 @@ Run `npm ci --prefix tools/release --ignore-scripts` and `node tools/release/che
 Enable **Keep my email addresses private** and **Block command line pushes that expose my email** in [GitHub email settings](https://github.com/settings/emails) before merging on GitHub. Copy the no-reply address shown there. In each trusted clone, review the hooks, run `git config --local user.email "YOUR_GITHUB_NOREPLY_ADDRESS"` with that address and run `git config --local core.hooksPath .githooks`. Check both identities with `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`.
 
 Local hooks check staged content and outgoing commit identities. They cannot inspect commits created on GitHub. Verify the selected email before confirming a web merge. Keep private addresses out of commit messages and co-author trailers too.
+
+## Manual acceptance after UI changes
+
+Use only disposable profiles. Run `node tests/manual-fixtures.mjs` with the browser environment above. Open the generated folder and record pass, fail or blocked for each check. Keep real browsing data and screenshots out of reports.
+
+- **Reading.** On a synthetic HTTPS page with a repeated word, cancel a grant and verify capture is unavailable. Grant one host. Select the second occurrence, tag it and add a question. Reload, pause, resume and revoke. Only the selected occurrence should return while access is active.
+- **Keyboard.** Extend a selection by word with Option+Shift+Right on macOS or Ctrl+Shift+Right on Windows. Verify the palette appears without saving. Disable single-key shortcuts and use Tab and Enter. Check focus, Escape and screen reader announcements at narrow widths in English and Japanese.
+- **PDF.** Drop `examples.pdf` onto the Yomiiro reader. Zoom in, mark BlueExample on page 1 and add a note. The reference must stay inert. Page 2 must have no inherited mark and page 3 should report no selectable text. Reopen `renamed.pdf` to recover the mark and note. Expect a separate document for `changed.pdf`. Check that a web PDF prompts for a saved copy.
+- **Review and export.** Filter the library, review one passage and mark it understood. Confirm its tag stays intact. Compare a quote-only preview with the copied text. Verify no extra notes, URLs or file paths appear. Cancel a second export.
+- **Recovery.** Create an encrypted backup and restore into a second disposable profile. Check that a wrong password and cancellation leave its data unchanged. Verify the successful restore offline after restarting Chrome.

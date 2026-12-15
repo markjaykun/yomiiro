@@ -14,7 +14,7 @@ Yomiiro stores your library in the extension's local IndexedDB. It requires no a
 
 The toolbar uses `activeTab` to inspect the current tab on request, `scripting` for authorized reading and `sidePanel` for the reading panel. No site access is required at installation. A saved HTTPS host grant covers all ports. The broader all-HTTPS option is separate. Embedded reading requires both sites. Local HTML needs a file grant and Chrome's file access switch. Incognito is disabled.
 
-Choose or drop a saved PDF, or explicitly reopen one from a local PDF tab when file access is already granted. Yomiiro does not download web PDFs or save local file paths.
+Choose or drop a saved PDF without granting broad file access. **Reopen in Yomiiro** can read a local PDF tab directly only with the file grant and Chrome’s file access switch. The reader uses a one-time handoff between tabs. Yomiiro does not download web PDFs or save local file paths.
 
 Pause, exclude a site or revoke grants from the toolbar. These controls affect page access. They leave saved records intact.
 
@@ -40,7 +40,7 @@ Delete a passage or document, or use **Erase local data and settings** to clear 
 
 ### 権限と共有
 
-インストール時にサイトの許可は不要です。ツールバーの操作時に現在のタブを確認するための `activeTab`、許可したページで読むための `scripting`、読書パネル用の `sidePanel` を使います。HTTPS の許可は対象ホストの全ポートに適用されます。全 HTTPS サイトの許可は別に選びます。埋め込みには両方のサイトの許可が必要です。ローカル HTML にはファイルの許可と Chrome 側の設定が必要です。保存済み PDF はファイル選択画面で開きます。シークレットモードでは動作しません。
+インストール時にサイトの許可は不要です。ツールバーの操作時に現在のタブを確認するための `activeTab`、許可したページで読むための `scripting`、読書パネル用の `sidePanel` を使います。HTTPS の許可は対象ホストの全ポートに適用されます。全 HTTPS サイトの許可は別に選びます。埋め込みには両方のサイトの許可が必要です。ローカル HTML にはファイルの許可と Chrome 側の設定が必要です。保存済み PDF はファイルアクセスの許可なしで選択またはドロップできます。ローカル PDF のタブから「読み色で開き直す」で直接読み込むには、ファイルへのアクセス許可と Chrome の設定の両方が必要です。タブ間の受け渡しは一度限りです。ウェブ上の PDF のダウンロードやローカルファイルのパスの保存は行いません。シークレットモードでは動作しません。
 
 ツールバーから一時停止、サイトの除外、許可の取り消しができます。保存済みの記録は残ります。
 
