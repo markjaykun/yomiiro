@@ -14,7 +14,7 @@ async function check() {
   // Pin individually reviewed synthetic screenshots. All other binaries stay blocked.
   const screenshots = new Map([
     ['.github/images/reader.png','4af1dba81ea789488ba41cf6ee112f623788bee21d97fc8a9912e8231452d221'],
-    ['.github/images/library.png','f72744d8102b010b03b939820797d5260c99ce1390a3c7f4b5873cc3c33d5a5b'],
+    ['.github/images/library.png','0856705383783a5f3b59db9299c63173fdae29891b2bf3ddb217eb5fea649199'],
   ])
   const privatePath = /(^|\/)(?:private|profiles|exports|backups|\.local|\.env(?:\.[^/]*)?|\.ssh|\.aws|node_modules|dist|build|docs)(?:\/|$)|roadmap|handoff|research|(?:^|[-_.\/])prd\b|\.(?:zip|crx|log|key|pem|p12|yomiiro)$/i
   const secret = /-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[\w]{20,}|github_pat_[\w]{20,}|\bAKIA[A-Z0-9]{16}\b|(?:\/Users\/|\/home\/|[A-Z]:\\Users\\)[^/\\\s]+|\{\{SECURITY_CONTACT\}\}/i

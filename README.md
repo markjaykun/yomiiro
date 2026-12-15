@@ -15,7 +15,7 @@ Highlight a passage, add a question and come back to it in Chrome. Yomiiro keeps
 3. In the library, narrow the list by tag, site or collection. **Review today** offers up to five eligible passages. Mark one understood to remove it from the queue without changing its color.
 4. Preview Markdown, JSON or a study prompt before copying or downloading. You choose whether to share it. Yomiiro makes no AI calls.
 
-![The review queue in dark mode with a question about the Moon and a document note](.github/images/library.png)
+![The review queue in light mode with a question about the Moon and a document note](.github/images/library.png)
 
 Both screenshots use invented reading material.
 
