@@ -13,7 +13,12 @@ while read -r local_ref tip remote_ref base; do
       fi ;;
   esac
   identities=$(git log --format='%ae%n%ce' "$range") || exit 1
-  [ -n "$identities" ] || continue
+  messages=$(git log --format='%B' "$range") || exit 1
+  if printf '%s\n' "$messages" | LC_ALL=C grep -Eio '[^[:space:]<>@]+@[a-z0-9.-]+\.[a-z]{2,}' |
+      LC_ALL=C grep -Eivq '^([^@]+@users\.noreply\.github\.com|noreply@github\.com)$'; then
+    echo 'Push blocked. Review email addresses in commit messages and co-author lines.' >&2
+    exit 1
+  fi
   if printf '%s\n' "$identities" | LC_ALL=C grep -Eivq '^([a-z0-9+-]+(\[bot\])?@users\.noreply\.github\.com|noreply@github\.com)$'; then
     echo 'Push blocked. Review author and committer emails in outgoing commits.' >&2
     exit 1
