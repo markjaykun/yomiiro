@@ -1,6 +1,6 @@
 import { exercise } from './safety-context.mjs'
 import assert from 'node:assert/strict'
-import { extensionLayoutMatrix, localized, namedAction } from './ui-matrix.mjs'
+import { extensionLayoutMatrix, localized } from './ui-matrix.mjs'
 
 await exercise(async ({page,root,context}) => {
   const print = await context.newPage()
@@ -20,8 +20,8 @@ await exercise(async ({page,root,context}) => {
   const fitWidth = page.getByRole('button',{name:localized('Fit width','幅に合わせる')})
   const rail = page.locator('#passage-rail')
   const title = localized('Passages and notes','ハイライトとメモ')
-  const page1 = page.getByText(localized('Page 1 of 2','2 ページ中 1 ページ'),{exact:true})
-  const page2 = page.getByText(localized('Page 2 of 2','2 ページ中 2 ページ'),{exact:true})
+  const page1 = page.locator('#pagePosition').filter({hasText:localized('Page 1 of 2','2 ページ中 1 ページ')})
+  const page2 = page.locator('#pagePosition').filter({hasText:localized('Page 2 of 2','2 ページ中 2 ページ')})
   const at = id => page.waitForFunction(id => document.activeElement?.id === id,id)
   await page.getByRole('heading',{name:localized('PDF page viewer','PDF ページビューアー')}).waitFor()
   assert.equal(await page.locator('html').getAttribute('lang'),localized('en','ja'))
@@ -29,16 +29,14 @@ await exercise(async ({page,root,context}) => {
   assert.equal(await jump.isVisible(),false)
   assert.equal(await rail.isVisible(),false)
   await load(file)
-  await page.waitForSelector('#text div')
+  await page.waitForSelector('#text span')
   assert.equal(await page.innerText('#text'),'Example')
-  const region = page.getByRole('region',{name:/Selectable PDF text|選択可能な PDF/})
+  const region = page.getByRole('region',{name:localized('Page text','ページのテキスト')})
   await region.waitFor()
-  await page.waitForFunction(() => document.activeElement?.id === 'text')
-  assert.equal(await page.getAttribute('#mode-text','aria-pressed'),'true')
-  assert.equal(await page.getAttribute('#mode-image','aria-pressed'),'false')
-  assert.equal(await page.locator('#capture-panel').isVisible(),true)
-  assert.equal(await page.locator('#image-region').isVisible(),false)
-  await namedAction(page,'#mode-image','Page image','ページ画像')
+  await at('page-heading')
+  assert.equal(await page.locator('canvas').isVisible(),true)
+  assert.equal(await page.locator('#text-fallback').isVisible(),false)
+  assert.equal(await page.locator('#page-well > div').count(),2)
   await extensionLayoutMatrix(page)
 
   await page.setViewportSize({width:960,height:800})
@@ -81,7 +79,7 @@ await exercise(async ({page,root,context}) => {
   assert.equal(await previous.isDisabled(),true)
   assert.equal(await next.isEnabled(),true)
   await page.locator('#file').focus()
-  for (const id of ['page-number','next-page','zoom-out','fit-width','zoom-in','mode-text','mode-image','text']) {
+  for (const id of ['page-number','next-page','zoom-out','fit-width','zoom-in','text']) {
     await page.keyboard.press('Tab')
     await at(id)
   }
@@ -96,48 +94,40 @@ await exercise(async ({page,root,context}) => {
     await at('page-number')
     await jump.fill('1')
     await jump.press('Enter')
-    await at('text')
+    await at('page-heading')
   }
   await jump.fill(localized('2','２'))
   assert.equal(await page1.isVisible(),true)
   await jump.press('Enter')
   await page2.waitFor()
-  await at('text')
+  await at('page-heading')
   assert.equal(await next.isDisabled(),true)
   assert.equal(await jump.getAttribute('aria-invalid'),null)
   assert.equal(await jump.inputValue(),'2')
   await previous.press('Enter')
   await page1.waitFor()
-  await at('text')
+  await at('page-heading')
   await page.locator('nav button').last().press('Enter')
-  await page.getByText(/Page 2 of 2|2 ページ中 2 ページ/).waitFor()
-  await page.waitForFunction(() => document.activeElement?.id === 'text')
-  assert.equal(await region.getAttribute('aria-describedby'),'pagePosition')
-
-  await page.click('#mode-image')
-  assert.equal(await page.getAttribute('#mode-image','aria-pressed'),'true')
-  assert.equal(await page.getAttribute('#mode-text','aria-pressed'),'false')
-  assert.equal(await page.evaluate(() => document.activeElement?.id),'mode-image')
-  assert.equal(await page.locator('#image-region').isVisible(),true)
-  assert.equal(await page.locator('#capture-panel').isVisible(),false)
-  assert.equal(await page.locator('#text').isVisible(),false)
-  const imageOutline = () => page.locator('#image-region').evaluate(node => {
+  await page2.waitFor()
+  await at('page-heading')
+  assert.equal(await region.getAttribute('aria-describedby'),'reading-order')
+  await region.click({position:{x:4,y:4}})
+  const pageOutline = () => page.locator('#page-pan').evaluate(node => {
     const {outlineStyle,outlineWidth,outlineOffset} = getComputedStyle(node)
     return [outlineStyle,outlineWidth,outlineOffset]
   })
-  assert.equal((await imageOutline())[0],'none')
+  assert.equal((await pageOutline())[0],'none')
 
   await page.locator('nav button').first().press('Enter')
-  await page.getByText(/Page 1 of 2|2 ページ中 1 ページ/).waitFor()
-  assert.equal(await page.getAttribute('#mode-image','aria-pressed'),'true')
-  await page.waitForFunction(() => document.activeElement?.id === 'image-heading')
-  assert.deepEqual(await imageOutline(),['solid','2px','2px'])
+  await page1.waitFor()
+  await at('page-heading')
+  assert.deepEqual(await pageOutline(),['solid','2px','2px'])
   await page.emulateMedia({forcedColors:'active'})
-  assert.deepEqual(await imageOutline(),['solid','2px','2px'])
+  assert.deepEqual(await pageOutline(),['solid','2px','2px'])
   await page.emulateMedia({forcedColors:'none'})
 
   await page.setViewportSize({width:320,height:640})
-  assert.deepEqual(await page.locator('#image-region').evaluate(region => {
+  assert.deepEqual(await page.locator('#page-well').evaluate(region => {
     const toolbar = document.querySelector('#toolbar').getBoundingClientRect()
     return {
       atTop: window.scrollY === 0,
@@ -146,8 +136,8 @@ await exercise(async ({page,root,context}) => {
       headingWidth: region.querySelector('h2').getBoundingClientRect().width,
     }
   }),{atTop:true,toolbarGap:8,imageGap:16,headingWidth:1})
-  await page.getByRole('region',{name:localized('Page image','ページ画像'),exact:true}).waitFor()
-  const canvasRatio = () => page.locator('canvas').evaluate(node => node.getBoundingClientRect().width / node.parentElement.clientWidth)
+  await region.waitFor()
+  const canvasRatio = () => page.locator('canvas').evaluate(node => node.getBoundingClientRect().width / node.closest('#page-pan').clientWidth)
   const zoom = async (control, id, percent) => {
     await control.click()
     await at(id)
@@ -182,9 +172,8 @@ await exercise(async ({page,root,context}) => {
   assert.equal(await page.locator('#page-pan').evaluate(node => node.scrollLeft),0)
   await page.setViewportSize({width:1280,height:800})
 
-  await page.click('#mode-text')
-  assert.equal(await page.evaluate(() => document.activeElement?.id),'mode-text')
-  assert.equal(await page.locator('#capture-panel').isVisible(),true)
+  await region.focus()
+  await at('text')
 
   assert.doesNotMatch(await page.content(),/secret.pdf/)
 
@@ -196,7 +185,7 @@ await exercise(async ({page,root,context}) => {
   await jump.fill('2')
   await jump.press('Enter')
   await page2.waitFor()
-  await at('text')
+  await at('page-heading')
   await page.locator('main').dispatchEvent('dragenter',{dataTransfer:data})
   assert.equal(await page.locator('body').evaluate(node => node.classList.contains('drop-ready')),true)
   await page.locator('main').dispatchEvent('dragleave',{dataTransfer:data})
@@ -204,7 +193,7 @@ await exercise(async ({page,root,context}) => {
   await page.locator('main').dispatchEvent('dragenter',{dataTransfer:data})
   await page.locator('main').dispatchEvent('drop',{dataTransfer:data,cancelable:true})
   await page1.waitFor()
-  await at('text')
+  await at('page-heading')
   assert.equal(await page.locator('body').evaluate(node => node.classList.contains('drop-ready')),false)
   assert.doesNotMatch(await page.content(),/private-drop.PDF/)
 
@@ -220,16 +209,16 @@ await exercise(async ({page,root,context}) => {
 
   await load(scan)
   await page.getByText(/This page has no selectable text|このページには選択できるテキストがありません/).waitFor()
-  assert.equal(await page.getAttribute('#mode-image','aria-pressed'),'true')
-  assert.equal(await page.isDisabled('#mode-text'),true)
-  assert.equal(await page.locator('#capture-panel').isVisible(),false)
-  await page.waitForFunction(() => document.activeElement?.id === 'image-heading')
+  assert.equal(await page.locator('canvas').isVisible(),true)
+  assert.equal(await region.isVisible(),false)
+  assert.equal(await page.locator('#text-fallback').isVisible(),false)
+  await at('page-heading')
 
   for (const bad of [Buffer.from('invalid'),Buffer.alloc(8*1024*1024+1)]) {
     await load(bad)
     await page.getByText(localized('Couldn’t open this PDF. Check file size, page count or encryption.',
       'PDF を開けませんでした。ファイルの容量、ページ数、暗号化を確認してください。'),{exact:true}).waitFor()
-    assert.equal(await page.locator('iframe, #text div').count(),0)
+    assert.equal(await page.locator('iframe, #text span').count(),0)
     assert.equal(await page.evaluate(() => document.activeElement?.id),'file')
   }
   await page.evaluate(() => {
@@ -248,7 +237,7 @@ await exercise(async ({page,root,context}) => {
   await page.getByText(/Couldn’t open this PDF|PDF を開けませんでした/).waitFor({timeout:16000})
   assert.equal(await page.locator('iframe').count(),0)
   console.log('PASS stalled sandbox termination')
-  console.log('PASS opt-in PDF modes, navigation, image-only, malformed and oversized file cleanup')
+  console.log('PASS layered PDF page, navigation, image-only, malformed and oversized file cleanup')
   console.log('PASS sticky PDF toolbar, localized page jump and zoom, isolated panning, and responsive Passages rail')
   console.log('PASS local PDF drop, drag target, multiple files rejected and malformed file cleanup')
 })

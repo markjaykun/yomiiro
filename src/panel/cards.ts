@@ -116,7 +116,16 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
   section.append(title)
   if (!items.length) section.append(el('p',t('noHighlightsOnThisPage')))
   const stats = statuses.map((s,i) => names[i] + ' ' + items.filter(p => p.mark.status === s).length)
-  if (items.length) section.append(el('small',stats.join(' · ')))
+  if (items.length) {
+    const summary = el('small')
+    summary.className = 'passage-status-counts'
+    stats.forEach((item,i) => {
+      const last = i === stats.length-1
+      summary.append(el('span',item + (last ? '' : ' ·')))
+      if (!last) summary.append(' ')
+    })
+    section.append(summary)
+  }
   const bulk = select(t('bulkStatus'),states)
   const apply = button(t('applyToSelected'),() => state.selected.size &&
     save({ op:'status',ids:[...state.selected],status:bulk.value as Of<'highlight'>['status'] }))

@@ -16,6 +16,7 @@ export async function resolve(parts: Of<'segment'>[], ask: (task: Task) => Promi
     const matches = options.filter(option => option?.hash === expected)
     if (matches.length !== 1) continue
     const [result] = matches
+    if (result.unavailable === true) continue
     if (!Number.isSafeInteger(result.start) || result.start < 0 || result.start + part.quote.length > 256 * 4096) continue
     if (part.hint?.startsWith('positions-v1:') && result.start !== part.start) continue
     const { quote, prefix, suffix } = part

@@ -1,4 +1,5 @@
 import { maxBytes, maxPages, maxPixels, maxText } from './limits'
+import { pdfDimension, validLayout, type PdfLayout } from './layout'
 
 export async function renderPage(file:File, number:number, signal:AbortSignal) {
   if (!file.size || file.size > maxBytes) throw Error()
@@ -8,20 +9,31 @@ export async function renderPage(file:File, number:number, signal:AbortSignal) {
   const identity = Array.from(new Uint8Array(hash),b => b.toString(16).padStart(2,'0')).join('')
   signal.throwIfAborted()
   const frame = document.createElement('iframe')
-  frame.hidden = true
+  frame.className = 'pdf-sandbox'
+  frame.inert = true
+  frame.tabIndex = -1
+  frame.setAttribute('aria-hidden','true')
   frame.src = 'pdf-sandbox.html'
   const {port1,port2} = new MessageChannel()
   const deadline = AbortSignal.any([signal,AbortSignal.timeout(10000)])
   try {
-    return await new Promise<{identity:string,pages:number,text:string,bitmap:ImageBitmap}>((resolve,reject) => {
+    return await new Promise<{identity:string,pages:number,text:string,bitmap:ImageBitmap,layout:PdfLayout | null}>((resolve,reject) => {
+      if (deadline.aborted) return reject(Error())
       deadline.onabort = () => reject(Error())
       port1.onmessageerror = () => reject(Error())
       port1.onmessage = ({data}) => {
-        const {pages,text,bitmap} = data ?? {}
-        if (!Number.isInteger(pages) || pages < number || pages > maxPages ||
-            typeof text !== 'string' || text.length > maxText || !(bitmap instanceof ImageBitmap) ||
-            bitmap.width * bitmap.height > maxPixels) return reject(Error())
-        resolve({identity,pages,text,bitmap})
+        const {version,page,pages,text,bitmap,layout} = data ?? {}
+        if (!(bitmap instanceof ImageBitmap)) return reject(Error())
+        if (deadline.aborted || version !== 1 || page !== number ||
+            !Number.isInteger(pages) || pages < number || pages > maxPages ||
+            typeof text !== 'string' || text.length > maxText ||
+            !bitmap.width || !bitmap.height || bitmap.width > pdfDimension || bitmap.height > pdfDimension ||
+            bitmap.width * bitmap.height > maxPixels ||
+            (layout !== null && !validLayout(layout,text,bitmap.width,bitmap.height))) {
+          bitmap.close()
+          return reject(Error())
+        }
+        resolve({identity,pages,text,bitmap,layout})
       }
       frame.onload = () => frame.contentWindow?.postMessage({bytes,number},'*',[port2,bytes.buffer])
       document.body.append(frame)

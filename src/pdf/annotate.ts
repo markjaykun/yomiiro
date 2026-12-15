@@ -1,29 +1,44 @@
 import { t } from '../copy'
+import { singleKey } from '../access/preferences'
+import { notice } from '../access/reading'
 import { cards, cardState } from '../panel/cards'
-import { button, el, row } from '../panel/ui'
+import { button } from '../panel/ui'
 import { candidates, digest, pinSelection } from '../reading/anchors'
 import { forget, session, updates, type Frame } from '../reading/session'
-import { rangeAt, scan, selected } from '../reading/surface'
 import type { Action } from '../reading/protocol'
+import { toolbar } from '../reading/toolbar'
+import type { textLayer } from './text-layer'
 
 export type PdfAnnotation = {
-  setCaptureVisible(visible:boolean): void
-  refresh(): Promise<void>
+  clear(): void
 }
 
 export async function annotate(
-  text:HTMLElement, hash:string, page:number, signal:AbortSignal,
-  report:(s:string)=>void, initialCaptureVisible = true,
+  layer:ReturnType<typeof textLayer>, mount:HTMLElement, hash:string, page:number, signal:AbortSignal,
+  report:(s:string)=>void, enabled:()=>boolean,
 ): Promise<PdfAnnotation> {
   const capture = document.getElementById('capture')!
   const passages = document.getElementById('passage-cards')!
   const binding = crypto.randomUUID()
-  const sheet = new CSSStyleSheet()
-  document.adoptedStyleSheets = [sheet]
-  let captureVisible = initialCaptureVisible
-  let capturePanel:HTMLElement | undefined
+  let current:Awaited<ReturnType<typeof session>> | undefined
+  let shortcuts:boolean | undefined
+  let busy = false
+  let captureSignature:string | undefined
+  const {blocks,legacyBlocks} = layer
+  const units = blocks.reduce((n,b) => n+b.text.length,0)
+  const bar = toolbar(async (index,bare) => {
+    const tag = current?.palette[index]
+    if (!tag || !await save({op:'capture',tag:tag.id},true,bare)) return false
+    if (!signal.aborted) getSelection()?.removeAllRanges()
+    return true
+  }, range => {
+    if (!enabled() || document.hidden) return null
+    const span = layer.select(range)
+    if (span) return JSON.stringify(span)
+    if (!range && layer.hasSelection()) report(t('pdfSelectOneLine'))
+    return null
+  },{signal,mount,failure:t('pdfHighlightNotSaved'),showTitle:true,avoid:document.getElementById('toolbar')!})
   signal.onabort = () => {
-    CSS.highlights.clear()
     capture.replaceChildren()
     passages.replaceChildren()
     updates.onmessage = null
@@ -31,34 +46,34 @@ export async function annotate(
   }
   const frame:Frame = {
     identity:await digest('pdf:'+hash),page,binding,documentBinding:binding,kind:'pdf',url:location.href,
-    check:async () => signal.throwIfAborted(),
+    check:async () => {
+      signal.throwIfAborted()
+      if (busy && !enabled()) throw Error()
+    },
     async ask(task) {
       signal.throwIfAborted()
-      const blocks = () => scan(undefined,text)
       switch (task.op) {
         case 'selection': {
-          const runs = blocks()
-          return pinSelection(runs,selected(runs))
+          if (!enabled() || document.hidden) return null
+          const selected = layer.select()
+          if (captureSignature !== undefined && captureSignature !== JSON.stringify(selected)) return null
+          return pinSelection(blocks,selected)
         }
         case 'locate': {
-          const runs = blocks()
-          if ((text.textContent?.length ?? 0)*task.probes.length > 8_000_000) return task.probes.map(() => null)
-          return Promise.all(task.probes.map(probe => candidates(runs,task.nonce,probe)))
+          if (units*task.probes.length > 8_000_000) return task.probes.map(() => null)
+          return Promise.all(task.probes.map(async probe => {
+            const current = await candidates(blocks,task.nonce,probe)
+            if (current === null) return null
+            const legacy = legacyBlocks ? await candidates(legacyBlocks,task.nonce,probe) : []
+            if (legacy === null) return null
+            const hits = new Map([...current,...legacy].map(hit => [hit.start+':'+hit.hash,hit]))
+            return [...hits.values()].map(hit => ({...hit,unavailable:!layer.range(hit.start,hit.start+probe.length)}))
+          }))
         }
-        case 'jump': {
-          const range = rangeAt(blocks(),task.start,task.end)
-          range?.startContainer.parentElement?.scrollIntoView({block:'center'})
-          return !!range
-        }
+        case 'jump': return enabled() && layer.jump(task.start,task.end)
         case 'render': {
-          CSS.highlights.clear()
-          const runs = task.marks.length ? blocks() : []
-          sheet.replaceSync(task.marks.map(({start,end,color},i) => {
-            const range = rangeAt(runs,start,end)
-            if (!range || !/^#[a-f0-9]{6}$/i.test(color)) return ''
-            CSS.highlights.set('pdf'+i,new Highlight(range))
-            return '::highlight(pdf'+i+'){background-color:'+color+';color:black;text-decoration:underline}'
-          }).join(''))
+          layer.render(task.marks)
+          bar.set(task.palette,task.singleKey)
           return true
         }
         default: return false
@@ -66,81 +81,72 @@ export async function annotate(
     },
   }
   signal.throwIfAborted()
-  let busy = false
+  let generation = 0
   const state = cardState()
-  async function draw() {
-    const current = await session(frame)
-    const view = await current.render()
-    signal.throwIfAborted()
-    async function save(action:Action, trigger?:HTMLElement) {
-      if (busy || signal.aborted) return
-      busy = true
-      trigger?.setAttribute('aria-busy','true')
-      try {
-        const result = await current.run(action)
-        if (action.op === 'capture' && typeof result === 'object' && result && 'confirmation' in result &&
-            typeof result.confirmation === 'string') {
-          if (!confirm(t('replacePassagesAndMoveTheir'))) return
-          await current.run({...action,confirmation:result.confirmation})
-        } else if (result !== true) throw Error()
-        let target:string | undefined
-        if (action.op === 'note' || (action.op === 'delete' && state.note?.key === action.id)) {
-          target = 'note-' + state.note?.key
-          state.note = undefined
-        }
-        await draw()
-        if (target) document.getElementById(target)?.focus()
-        if (action.op === 'capture') {
-          const tag = current.palette.find(item => item.id === action.tag)
-          report(tag ? t('savedAsTag',{name:tag.name}) : t('updatedLocally'))
-        } else {
-          report(t('updatedLocally'))
-        }
-      } catch {
-        if (!signal.aborted) report(t('couldntSaveYourChangesWerent'))
-      } finally {
-        trigger?.removeAttribute('aria-busy')
-        busy = false
+  async function save(action:Action, inline = false, bare = false) {
+    if (busy || signal.aborted || !enabled() || !current) return false
+    const saving = current
+    const signature = action.op === 'capture' ? JSON.stringify(layer.select()) : undefined
+    captureSignature = signature
+    busy = true
+    try {
+      if (bare && !await singleKey()) return false
+      if (signature !== undefined && signature !== JSON.stringify(layer.select())) return false
+      const result = await saving.run(action)
+      if (action.op === 'capture' && typeof result === 'object' && result && 'confirmation' in result &&
+          typeof result.confirmation === 'string') {
+        if (!confirm(t('replacePassagesAndMoveTheir')) || signature !== JSON.stringify(layer.select())) return false
+        if (await saving.run({...action,confirmation:result.confirmation}) !== true) return false
+      } else if (result !== true) throw Error()
+      let target:string | undefined
+      if (action.op === 'note' || (action.op === 'delete' && state.note?.key === action.id)) {
+        target = 'note-' + state.note?.key
+        state.note = undefined
       }
+      await draw()
+      if (target) document.getElementById(target)?.focus()
+      if (!inline) report(t('updatedLocally'))
+      return true
+    } catch {
+      if (!signal.aborted && !inline) report(t('couldntSaveYourChangesWerent'))
+      return false
+    } finally {
+      captureSignature = undefined
+      busy = false
     }
-    const panel = el('section')
-    panel.id = 'capture-panel'
-    panel.hidden = !captureVisible
-    panel.append(el('p',t('selectTextToSaveA')))
-    const palette = el('div')
-    palette.className = 'palette'
-    for (const tag of current.palette) {
-      const swatch = button(tag.name,() => void save({op:'capture',tag:tag.id},swatch),tag.color)
-      swatch.type = 'button'
-      swatch.onmousedown = event => event.preventDefault()
-      palette.append(swatch)
-    }
-    panel.append(palette)
+  }
+  async function draw() {
+    const version = ++generation
+    const keys = await singleKey()
+    const next = await session(frame,keys)
+    if (generation !== version) return
+    const view = await next.render()
+    signal.throwIfAborted()
+    if (generation !== version) return
+    current = next
+    shortcuts = keys
+    capture.replaceChildren()
     if (view.undo) {
-      const undo = button(t('undo'),() => void save({op:'undo'},undo))
+      const undo = button(t('undo'),() => void save({op:'undo'}))
       undo.type = 'button'
-      panel.append(row(undo))
+      capture.append(undo)
     }
-    capturePanel = panel
-    capture.replaceChildren(panel)
-    passages.replaceChildren(cards(view,action => save(action),report,state))
+    passages.replaceChildren(cards(view,async action => { await save(action) },report,state))
   }
   updates.onmessage = () => {
+    bar.clear()
     forget()
     void draw().catch(() => {
       if (!signal.aborted) report(t('couldntSaveYourChangesWerent'))
     })
   }
+  notice.addEventListener('message',() => {
+    void singleKey().then(keys => {
+      if (!signal.aborted && keys !== shortcuts) return draw()
+    }).catch(() => {
+      if (!signal.aborted) report(t('couldntSaveYourChangesWerent'))
+    })
+  },{signal})
   await draw()
-  return {
-    setCaptureVisible(visible:boolean) {
-      captureVisible = visible
-      if (capturePanel) capturePanel.hidden = !visible
-    },
-    async refresh() {
-      if (signal.aborted) return
-      if (capturePanel) capturePanel.inert = true
-      await draw()
-    },
-  }
+  return {clear:() => { bar.dismiss(); getSelection()?.removeAllRanges() }}
 }

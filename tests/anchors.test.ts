@@ -8,7 +8,7 @@ test('require a unique proof of quote and context across the complete rendered s
   expect(await lookup('other', '前猫 🐾後')).toEqual([{ start: 51, hash: expected }])
   expect(await lookup('前猫 🐾後', '猫 🐾')).toHaveLength(2)
   expect(await lookup('前猫 🐈後')).toEqual([])
-  expect((await lookup('別猫 🐾後'))[0]?.hash).not.toBe(expected)
+  expect((await lookup('別猫 🐾後'))?.[0]?.hash).not.toBe(expected)
   expect(await proof('b', span)).not.toBe(expected)
   expect(JSON.stringify(probeFor(span))).not.toContain(span.quote)
 })
@@ -48,6 +48,16 @@ test('preserve either identical passage but never jump to a surviving copy', asy
     expect((await locate([...blocks,{offset:8,text:base.quote}])).size).toBe(0)
     expect((await locate(blocks.map(b => ({...b,offset:b.offset+1})))).size).toBe(0)
   }
+})
+
+test('require a unique proof even when some candidates cannot be painted', async () => {
+  const part = { ...sample().find(r => r.type === 'segment')!, quote:'cat', prefix:'black ', suffix:'', start:6, end:9 }
+  const lookup = (text:string, unavailable:number) => resolve([part], async task => task.op === 'locate' &&
+    [(await candidates([{text,offset:0}],task.nonce,task.probes[0]!))
+      ?.map(hit => ({...hit,unavailable:hit.start === unavailable})) ?? null])
+  expect((await lookup('black cat white cat',16)).get(part.id)?.start).toBe(6)
+  expect((await lookup('black cat white cat',6)).size).toBe(0)
+  expect((await lookup('black cat black cat',16)).size).toBe(0)
 })
 
 test('pin a selection beyond the proof limit, including overlapping text', async () => {

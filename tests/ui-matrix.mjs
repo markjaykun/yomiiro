@@ -64,7 +64,7 @@ async function layout(page) {
     })
     return {width, scroll:document.documentElement.scrollWidth, problems}
   })
-  assert.equal(state.scroll, state.width, 'document must not scroll horizontally')
+  assert.ok(state.scroll <= state.width, 'document must not scroll horizontally')
   assert.deepEqual(state.problems, [], 'controls must fit and retain their target size')
 }
 

@@ -16,8 +16,8 @@ await exercise(async ({page,root,context}) => {
     name:'private.pdf',mimeType:'application/pdf',buffer,
   })
   await open(linked)
-  await page.waitForSelector('.swatch')
-  await page.getByText('Example link',{exact:true}).click()
+  const linkText = page.locator('#text > span').getByText('Example link',{exact:true})
+  await linkText.click()
   assert.equal(await page.locator('a,iframe,form,object,embed').count(),0)
   assert.equal(context.pages().length,count)
   assert.equal(page.url(),root+'pdf.html')

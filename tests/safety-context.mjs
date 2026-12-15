@@ -60,7 +60,11 @@ async function launch(test,granted,formFixture,profile,classicScrollbars = false
     const preferences = join(profile, 'Default', 'Preferences')
     await mkdir(join(profile, 'Default'), {recursive:true})
     try {
-      await writeFile(preferences, JSON.stringify({ intl:{ accept_languages:locale, selected_languages:locale } }), {flag:'wx'})
+      await writeFile(preferences, JSON.stringify({
+        intl:{ accept_languages:locale, selected_languages:locale },
+        browser:{ enable_spellchecking:false },
+        spellcheck:{ dictionary:'', dictionaries:[] },
+      }), {flag:'wx'})
     } catch (error) {
       if (error.code !== 'EEXIST') throw error
     }

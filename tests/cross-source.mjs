@@ -1,5 +1,6 @@
 import { exercise } from './safety-context.mjs'
 import assert from 'node:assert/strict'
+import { selectPdf } from './pdf-selection.mjs'
 
 for (const colorScheme of ['light','dark']) await exercise(async ({page,root,context,sink}) => {
   await page.emulateMedia({colorScheme})
@@ -28,12 +29,9 @@ for (const colorScheme of ['light','dark']) await exercise(async ({page,root,con
   const file = {name:'test.pdf',mimeType:'application/pdf',buffer:await pdf.pdf()}
   await pdf.goto(root+'pdf.html')
   await pdf.locator('input[type=file]').setInputFiles(file)
-  await pdf.waitForSelector('.swatch')
-  await pdf.evaluate(() => {
-    const node = document.querySelector('#text div').firstChild
-    getSelection().setBaseAndExtent(node,0,node,11)
-  })
-  await pdf.locator('.swatch').first().press('Enter')
+  await pdf.waitForFunction(() => document.activeElement?.id === 'page-heading')
+  await selectPdf(pdf)
+  await pdf.keyboard.press('1')
   await pdf.locator('article button[id^=note-]').press('Enter')
   await pdf.locator('article textarea').first().fill('Why?')
   await pdf.locator('article button[id^=save-note-]').press('Enter')

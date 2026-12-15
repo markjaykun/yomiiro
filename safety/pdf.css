@@ -1,3 +1,4 @@
+:root { scrollbar-gutter: stable; }
 main { max-width: 1120px; padding: 16px; gap: 8px; }
 @media (min-width: 640px) { main { padding: 24px; } }
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
@@ -25,46 +26,62 @@ header { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 #viewer-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-block: 8px; }
 nav { display: flex; gap: 8px; align-items: center; }
 #page-number { width: 52px; flex: none; padding-inline: 4px; text-align: center; }
+#pagePosition { white-space: nowrap; }
 #page-number[aria-invalid="true"] { border-color: var(--danger); }
 #previous-page, #next-page, #zoom-out, #zoom-in { font-size: 18px; }
-@media (max-width: 639px) { #zoom, #modes { flex-basis: 100%; } }
+@media (max-width: 639px) { #zoom { flex-basis: 100%; } }
+@media (max-width: 360px) {
+  nav { flex-wrap: wrap; gap: 4px; }
+  #page-number { width: 40px; }
+}
 #viewer-controls button[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); font-weight: 700; }
 #zoom button[aria-disabled="true"] { opacity: .55; cursor: default; }
 #viewer { display: grid; gap: 16px; align-items: start; }
-#page-well { width: 100%; max-width: 960px; display: grid; gap: 8px; padding: 8px; background: var(--soft); border-radius: 12px; }
-#image-region { position: relative; }
-#image-heading {
+#page-well {
+  position: relative; width: 100%; max-width: 960px; min-height: var(--palette-min-height, 0px);
+  display: grid; align-content: start; gap: 8px; padding: 8px; background: var(--soft); border-radius: 12px;
+}
+#page-pan { overflow: auto; }
+#page-well:has(#page-heading:focus-visible) #page-pan {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px;
+}
+#page-stage { position: relative; container-type: inline-size; width: var(--pdf-zoom, 100%); }
+canvas { display: block; width: 100%; height: auto; background: white; }
+#text, #highlight-paint { position: absolute; inset: 0; overflow: clip; }
+#highlight-paint { pointer-events: none; }
+#highlight-paint > div { position: absolute; opacity: .45; mix-blend-mode: multiply; }
+#text { user-select: text; }
+#text > span {
+  position: absolute; white-space: pre; line-height: 1; color: transparent;
+  transform-origin: 0 0; cursor: text; forced-color-adjust: none;
+}
+#text > span::selection { background: #0056c488; color: transparent; }
+#text:focus-visible { outline-offset: -2px; }
+#extracted-text {
+  white-space: pre-wrap; font: 18px/1.667 var(--quote); overflow-wrap: anywhere;
+  background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+}
+#page-text-message, #reading-order { margin: 0; font-size: 14px; color: var(--muted); }
+#page-heading {
   position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
-#image-region:has(#image-heading:focus-visible) {
-  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px;
-}
-#page-pan { overflow: auto; }
-canvas {
-  display: block; width: var(--pdf-zoom, 100%); height: auto;
-  background: white; border: 1px solid var(--line); border-radius: 8px;
-}
-#text {
-  white-space: pre-wrap; font: calc(18px * var(--text-zoom, 1))/1.667 var(--quote);
-  background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
-}
-#text:empty { display: none; }
-#capture:empty, #capture:has(> [hidden]) { display: none; }
+#capture:empty { display: none; }
+.pdf-sandbox { position: fixed; left: -8192px; top: 0; width: 4096px; height: 4096px; border: 0; pointer-events: none; }
 #passages-heading { display: none; }
 #passage-rail[open] { padding-bottom: 8px; }
 #passage-cards { display: grid; gap: 16px; }
 #passage-cards #passages { color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 400; }
+#passage-cards .passage-status-counts > span { white-space: nowrap; }
 @media (min-width: 960px) {
   #viewer { grid-template-columns: minmax(0, 1fr) 280px; }
   #passages-heading { display: block; margin-bottom: 8px; }
   #passage-rail[open] { border: 0; padding: 0; }
   #passage-rail > summary { display: none; }
 }
-#capture-panel { display: grid; gap: 12px; }
-#capture-panel p { margin: 0; color: var(--muted); }
-.palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (forced-colors: active) {
+  #text > span::selection { background: Highlight; color: HighlightText; }
+  #highlight-paint > div { border-block-end: 2px solid Highlight; opacity: 1; }
   #viewer-controls button[aria-pressed="true"] {
     background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none;
   }

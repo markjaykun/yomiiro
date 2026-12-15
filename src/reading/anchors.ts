@@ -76,7 +76,7 @@ export async function candidates(blocks: Block[], nonce: string, probe: Probe) {
   const found: Span[] = []
   for (const { text, i, start } of hits(blocks,probe)) {
     if (pinned !== undefined && start !== pinned) continue
-    if (found.length === candidateLimit) return []
+    if (found.length === candidateLimit) return null
     const end = i + length
     const span = { start, end:start+length, quote:text.slice(i,end),
       prefix:text.slice(Math.max(0,i-before),i), suffix:text.slice(end,end+after) }
