@@ -1,6 +1,48 @@
 import { libraryTest,canary } from './library-context.mjs'
 import assert from 'node:assert/strict'
 import { extensionLayoutMatrix, highlightCardSpacing, localized, namedAction } from './ui-matrix.mjs'
+
+await libraryTest(async page => {
+  const card = page.locator('.document-card')
+  const forget = card.getByRole('button',{name:localized('Forget title & URL','タイトルとリンクを削除')})
+  const snapshot = card.getByRole('button',{name:localized('Delete snapshot','本文を削除')})
+  for (const width of [1280,320]) {
+    await page.setViewportSize({width,height:800})
+    const state = await card.evaluate(el => {
+      const parts = Array.from(el.children).map(child => child.getBoundingClientRect())
+      const bounds = el.getBoundingClientRect()
+      const note = el.lastElementChild
+      const [text,remove] = Array.from(note.children).map(child => child.getBoundingClientRect())
+      return {
+        padding: parts[0].top - bounds.top - el.clientTop,
+        gaps: parts.slice(1).map((part,i) => part.top - parts[i].bottom),
+        noteGap: remove.top - text.bottom,
+        overflow: el.scrollWidth > el.clientWidth ||
+          document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }
+    })
+    assert.equal(state.padding,width === 320 ? 16 : 20)
+    assert.deepEqual(state.gaps,[16,16,16])
+    assert.equal(state.noteGap,8)
+    assert.equal(state.overflow,false)
+    const first = await forget.boundingBox()
+    const next = await snapshot.boundingBox()
+    if (next.y > first.y) assert.equal(next.y - first.y - first.height,8)
+    else assert.equal(next.x - first.x - first.width,8)
+  }
+  page.once('dialog',dialog => dialog.dismiss())
+  await snapshot.click()
+  assert.equal(await snapshot.count(),1)
+  page.once('dialog',dialog => dialog.accept())
+  await snapshot.click()
+  await snapshot.waitFor({state:'detached'})
+  await forget.click()
+  await forget.waitFor({state:'detached'})
+  assert.equal(await card.locator(':scope > .line').count(),1)
+  assert.equal(await card.locator('.document-card-note p').textContent(),'Document canary')
+  console.log('PASS document card spacing, action gaps, no overflow and optional actions')
+})
+
 await libraryTest(async (page,context) => {
   const revision = () => page.evaluate(() => new Promise((resolve,reject) => {
     const request = indexedDB.open('yomiiro')
@@ -116,6 +158,10 @@ await libraryTest(async (page,context) => {
   assert.equal(await page.textContent('#notice'),localized('1 result was found. 0 items are selected.','1 件 · 0 件を選択中'))
   await page.click('#clear-filters')
   assert.equal(await page.locator('article.mark').count(),1)
+  await page.locator('#view-picker select').selectOption('recent')
+  const second = page.locator('.document-card').filter({hasText:'Second document'})
+  assert.equal(await second.count(),1)
+  assert.equal(await second.locator('.document-card-collections').count(),0)
   console.log('PASS library opening, inert notes, Japanese search, filters and deduplication')
   console.log('PASS Chromium IME composition and committed Japanese document note')
   console.log('PASS document navigation sets a visible, editable and removable filter')
