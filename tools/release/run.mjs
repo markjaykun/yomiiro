@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { verifyManifest } from '../../scripts/inspect.mjs'
-import { verifyTarget } from './guard.mjs'
+import { draftOptions, verifyTarget } from './guard.mjs'
 import { GitHub, Manifest } from 'release-please'
 
 const owner = 'markjaykun', repo = 'yomiiro'
@@ -24,7 +24,10 @@ verify()
 const github = await GitHub.create({owner,repo,defaultBranch:'main',
   token:process.env.GH_TOKEN || cli('gh','auth','token','--hostname','github.com')})
 try {
-  const manifest = await Manifest.fromManifest(github,'main')
+  assert.equal(cli('git','rev-parse','--is-shallow-repository'),'false','Fetch complete history before drafting')
+  const boundary = cli('git','log','-1','--first-parent','--format=%H','--','.release-please-manifest.json')
+  const versionAtHead = JSON.parse(cli('git','show','HEAD:.release-please-manifest.json'))['.']
+  const manifest = await Manifest.fromManifest(github,'main',undefined,undefined,draftOptions(versionAtHead,boundary))
   const proposals = await manifest.buildPullRequests()
   if (!proposals.length) console.log('No eligible release changes.')
   for (const pr of proposals) {
@@ -44,6 +47,14 @@ try {
   if (write && proposals.length) {
     verify()
     const prs = await manifest.createPullRequests()
+    if (!prs.length) {
+      // An identical open draft is a successful no-op. An absent one is not.
+      const ref = encodeURIComponent(owner + ':' + proposals[0].headRefName)
+      const existing = api('/pulls?state=open&base=main&head=' + ref)
+      assert.ok(existing.some(pr => pr.draft && pr.head.repo?.id === 1497286683 &&
+        pr.title === proposals[0].title.toString()),'Missing expected draft')
+      console.log('Existing draft is unchanged.')
+    }
     for (const pr of prs) if (pr) console.log('Draft PR',pr.number)
   }
 } catch {

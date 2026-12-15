@@ -26,7 +26,7 @@ Use a Conventional Commit title such as `fix: keep a PDF note after zooming`. Ex
 
 ## Preparing a release PR
 
-Run `npm ci --prefix tools/release --ignore-scripts` and `node tools/release/check.mjs` for an offline simulation after installation. On clean, protected main, `node tools/release/run.mjs` uses GitHub CLI authentication to preview changes. Add `--public` for a public repository. A maintainer can append `--draft` to create or update a draft.
+Run `npm ci --prefix tools/release --ignore-scripts` and `node tools/release/check.mjs` for an offline simulation after installation. Use a full clone. Each merged version manifest starts a new changelog interval. The draft label identifies the starting version so earlier merges can retain their labels without blocking new drafts. On clean, protected main, `node tools/release/run.mjs` uses GitHub CLI authentication to preview changes. Add `--public` for a public repository. A maintainer can append `--draft` to create or update a draft.
 
 For hosted preparation, the owner selects **Actions → Prepare release PR → Run workflow** on main. The workflow checks the repository identity, visibility and protected head before writing. It uses a short-lived GitHub App token. The owner reviews the changelog and version files, marks the PR ready, approves and merges it. The workflow has no approval, merge, tagging or publishing step.
 

@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { verifyManifest } from '../../scripts/inspect.mjs'
-import { verifyTarget } from './guard.mjs'
+import { draftOptions, verifyTarget } from './guard.mjs'
 import { Manifest } from 'release-please'
 
 const path = name => new URL('../../'+name,import.meta.url)
@@ -26,7 +26,7 @@ const github = {
     yield {sha:base,message:'chore: historical boundary',files:['README.md']}
   },
 }
-const manifest = await Manifest.fromManifest(github,'main')
+const manifest = await Manifest.fromManifest(github,'main',undefined,undefined,draftOptions(current.version,base))
 const proposals = await manifest.buildPullRequests()
 assert.equal(proposals.length,1)
 const [pr] = proposals
@@ -71,3 +71,37 @@ for (const visibility of ['private','public']) {
   assert.throws(() => verifyTarget(remote,branch,'outdated',visibility))
 }
 console.log('PASS private and public release target checks')
+
+// Simulate a merged, untagged draft followed by a new fix. The previous label
+// remains on GitHub and must not block the second draft or repeat its notes.
+const merged = 'b'.repeat(40)
+const after = name => changes.get(name) ?? read(name)
+let created
+const subsequent = {
+  ...github,
+  getFileJson:async name => JSON.parse(after(name)),
+  getFileContentsOnBranch:async name => ({parsedContent:after(name)}),
+  async *mergeCommitIterator() {
+    yield {sha:'c'.repeat(40),message:'fix: subsequent correction',files:['src/example.ts']}
+    yield {sha:merged,message:'chore: version update',files:['.release-please-manifest.json']}
+    yield* github.mergeCommitIterator()
+  },
+  async *pullRequestIterator(_branch,state) {
+    if (state === 'MERGED') yield {number:1,labels:pr.labels,body:pr.body.toString()}
+  },
+  async createPullRequest(request,_branch,_message,updates,options) {
+    assert.equal(options.draft,true)
+    assert.ok(!created)
+    created = {request,updates}
+    return {...request,number:2}
+  },
+}
+const following = await Manifest.fromManifest(subsequent,'main',undefined,undefined,draftOptions(next.version,merged))
+await following.createPullRequests()
+assert.deepEqual(pr.labels,['draft from ' + current.version])
+assert.deepEqual(created.request.labels,['draft from ' + next.version])
+const change = created.updates.find(u => u.path === 'CHANGELOG.md')
+const second = change.updater.updateContent(updated)
+assert.match(second,/subsequent correction/)
+assert.equal(second.split('synthetic reading regression').length,updated.split('synthetic reading regression').length)
+console.log('PASS second draft after an untagged merge, without repeated changes')
