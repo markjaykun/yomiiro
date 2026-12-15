@@ -1,3 +1,4 @@
+import './notes.mjs'
 import { readFileSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { verifyManifest } from '../../scripts/inspect.mjs'
@@ -50,10 +51,18 @@ for (const name of ['package.json','package-lock.json'])
 assert.equal(JSON.parse(changes.get('.release-please-manifest.json'))['.'],next.version)
 const history = read('CHANGELOG.md')
 const updated = changes.get('CHANGELOG.md')
+function checkNotes(text, version, sha) {
+  assert.ok(text.includes('## ' + version + ' ('))
+  assert.ok(text.includes('/commit/' + sha))
+  assert.ok(!text.includes('/compare/'))
+}
+checkNotes(pr.body.toString(),next.version,'a'.repeat(40))
 const firstVersion = history.search(/^##+ v?[0-9\[]/m)
 assert.ok(firstVersion > 0)
 assert.ok(updated.endsWith(history.slice(firstVersion).trimEnd() + '\n'))
-assert.match(updated.slice(0,updated.indexOf(history.slice(firstVersion).trimEnd())),/synthetic reading regression/)
+const entry = updated.slice(0,updated.indexOf(history.slice(firstVersion).trimEnd()))
+assert.match(entry,/synthetic reading regression/)
+checkNotes(entry,next.version,'a'.repeat(40))
 assert.equal(updated.match(/^# Changelog$/gm)?.length,1)
 assert.equal(json('release-please-config.json').packages['.']['skip-github-release'],true)
 console.log('PASS offline draft PR, changelog and synchronized versions',next.version)
@@ -102,6 +111,9 @@ assert.deepEqual(pr.labels,['draft from ' + current.version])
 assert.deepEqual(created.request.labels,['draft from ' + next.version])
 const change = created.updates.find(u => u.path === 'CHANGELOG.md')
 const second = change.updater.updateContent(updated)
+const followingVersion = [major,minor,patch+2].join('.')
+checkNotes(second.split('## ' + next.version + ' (')[0],followingVersion,'c'.repeat(40))
+checkNotes(created.request.body.toString(),followingVersion,'c'.repeat(40))
 assert.match(second,/subsequent correction/)
 assert.equal(second.split('synthetic reading regression').length,updated.split('synthetic reading regression').length)
 console.log('PASS second draft after an untagged merge, without repeated changes')
