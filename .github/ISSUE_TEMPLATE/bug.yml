@@ -1,0 +1,27 @@
+name: Bug report · 不具合
+description: Describe a reproducible problem using invented data.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Possible vulnerability or unexpected data disclosure? Use the [security policy](https://github.com/markjaykun/yomiiro/security/policy).
+        Do not paste real pages, notes, backups, paths, credentials or raw logs. 架空のデータだけを使用してください。
+  - type: input
+    id: environment
+    attributes:
+      label: Yomiiro commit or version, Chrome version, operating system and language
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce with synthetic text
+      description: Include permission choices and whether this was a web page, a saved PDF or the library.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you expect and what happened instead?
+    validations:
+      required: true

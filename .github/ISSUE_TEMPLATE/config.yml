@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security concern privately · 脆弱性の報告
+    url: https://github.com/markjaykun/yomiiro/security/policy
+    about: Read the confidential reporting instructions before sharing details.
