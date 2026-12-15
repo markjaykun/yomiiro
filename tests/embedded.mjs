@@ -55,6 +55,8 @@ for (const both of [false,true]) await exercise(async ({page,context,root,sink})
     await page.waitForSelector('article')
   }
   await site.evaluate(() => history.pushState({},'','/other'))
+  // Wait for the new parent view before expanding its replacement tools.
+  await page.getByText('fixture.invalid',{exact:true}).waitFor()
   await openTools()
   await open.waitFor()
   await frame.waitForFunction(() => CSS.highlights.size === 0)
@@ -62,6 +64,8 @@ for (const both of [false,true]) await exercise(async ({page,context,root,sink})
   await page.getByText('embedded.invalid',{exact:true}).waitFor()
   assert.equal(await page.locator('article').count(),0)
   await site.evaluate(() => document.body.append(document.querySelector('iframe').cloneNode()))
+  // Wait for the new parent view before expanding its replacement tools.
+  await page.getByText('fixture.invalid',{exact:true}).waitFor()
   await openTools()
   await open.waitFor()
   await open.click()
