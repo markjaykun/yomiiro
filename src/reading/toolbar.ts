@@ -332,7 +332,7 @@ export function toolbar(
   },captureListener)
   addEventListener('keyup',e => {
     if (e.isTrusted && !e.isComposing && e.shiftKey && e.key.startsWith('Arrow') &&
-        !e.altKey && !e.metaKey && !(e.target instanceof Element && e.target.closest(editor))) offer(true)
+        !(e.altKey && e.ctrlKey) && !e.metaKey && !(e.target instanceof Element && e.target.closest(editor))) offer(true)
   },captureListener)
   addEventListener('keydown',e => {
     if (!e.isTrusted || !host.isConnected || e.isComposing || e.defaultPrevented ||

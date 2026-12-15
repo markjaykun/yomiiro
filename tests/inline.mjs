@@ -43,8 +43,9 @@ await exercise(async ({ page, context, root, sink }) => {
     const text = document.querySelector('p').firstChild
     getSelection().setBaseAndExtent(text,0,text,1)
   })
-  await site.keyboard.press('Control+Shift+ArrowRight')
-  assert.equal(await site.evaluate(() => getSelection().toString()),'Try')
+  // macOS uses Option for word boundaries. Control can extend to the paragraph end.
+  await site.keyboard.press(process.platform === 'darwin' ? 'Alt+Shift+ArrowRight' : 'Control+Shift+ArrowRight')
+  assert.equal(await site.evaluate(() => getSelection().toString().trimEnd()),'Try')
   assert.equal(await site.locator('html > div').count(),1)
   await site.keyboard.press('Control+1')
   assert.deepEqual(await count(),[])
