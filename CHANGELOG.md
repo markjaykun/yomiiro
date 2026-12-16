@@ -12,7 +12,6 @@ Changes are listed newest first. A version in this file does not by itself indic
 * highlight directly on aligned PDF pages ([1757b35](https://github.com/markjaykun/yomiiro/commit/1757b35fb35d260c3262690290b2ce3257125564))
 * improve PDF reading, export and recovery ([de36841](https://github.com/markjaykun/yomiiro/commit/de36841794128aeb9da6011d2c4a76d05317ccd0))
 * introduce page-first PDF viewing and local tab handoff ([2a2cb7b](https://github.com/markjaykun/yomiiro/commit/2a2cb7b4c58e9df693f3607f2e807e0ffdddd9fc))
-* prepare the extension for public release ([7725649](https://github.com/markjaykun/yomiiro/commit/772564970562bd87683be0275542e579114a127e))
 * prepare the extension for public release ([514dff4](https://github.com/markjaykun/yomiiro/commit/514dff413c9bf2c22ff757839330c1ea0021cb31))
 * refresh page capture and the reading panel ([1d662fe](https://github.com/markjaykun/yomiiro/commit/1d662feab4b0e1d0037e676900ac8739b848e781))
 
