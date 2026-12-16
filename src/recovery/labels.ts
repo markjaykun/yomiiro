@@ -1,7 +1,7 @@
 import { t } from '../copy'
 export const labels = {
   heading: t('localRecovery'),
-  warning: t('developmentPreviewUseSyntheticData'),
+  warning: t('uninstallingCanEraseLibrary'),
   'cancel-work': t('cancel'),
   cancel: t('cancel'),
   backupHeading: t('encryptedBackup'),

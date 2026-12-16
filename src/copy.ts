@@ -3,7 +3,7 @@ export const copy = {
   accessDidntChange: { en:'Access didn’t change.', ja:'アクセス権限は変更されませんでした。' },
   canIHighlightHere: { en:'Can I highlight here?', ja:'このページでハイライトできますか？' },
   accessSettings: { en:'Access settings', ja:'アクセス設定' },
-  httpsPreviewSyntheticDataOnly: { en:'HTTPS preview · Synthetic data only', ja:'HTTPS 開発版 · テストデータ専用' },
+  siteAccessIsOptional: { en:'Site access is optional. You can revoke it here.', ja:'サイトへのアクセスは任意です。ここから取り消せます。' },
   checkingAccess: { en:'Checking access…', ja:'アクセスを確認中…' },
   localFiles: { en:'Local files', ja:'ローカルファイル' },
   openLibrary: { en:'Open library', ja:'ライブラリを開く' },
@@ -58,7 +58,7 @@ export const copy = {
   // panel/view
   loadingCurrentPage: { en:'Loading current page…', ja:'現在のページを読み込み中…' },
   cantReadThisPageCheck: { en:'Can’t read this page. Check access in Yomiiro’s popup.', ja:'このページは読み取れません。Yomiiro のポップアップでアクセス権限を確認してください。' },
-  previewSyntheticDataOnly: { en:'Preview · Synthetic data only', ja:'開発版 · テストデータ専用' },
+  sitesCanSeeHighlights: { en:'Sites may see your selections and visible highlights.', ja:'選択範囲や表示中のハイライトは、閲覧先のサイトに検知される場合があります。' },
   newDocumentNote: { en:'New document note', ja:'新しい文書メモ' },
   confirmMovingPassageNotes: {
     en:{
@@ -225,7 +225,7 @@ export const copy = {
   showMore: { en:'Show more', ja:'さらに表示' },
   loadingLibrary: { en:'Loading library…', ja:'ライブラリを読み込み中…' },
   couldntLoadTheLibrary: { en:'Couldn’t load the library.', ja:'ライブラリを読み込めませんでした。' },
-  privatePreviewUseOnlySynthetic: { en:'Private preview · Use only synthetic data.', ja:'開発版 · テストデータ専用' },
+  libraryStaysInProfile: { en:'Your library stays in this Chrome profile.', ja:'ライブラリはこの Chrome プロファイルに保存されます。' },
   library: { en:'Library', ja:'ライブラリ' },
   // review/ui
   documentId: { en:'Document {id}', ja:'文書 {id}' },
@@ -405,9 +405,9 @@ export const copy = {
     en:'Couldn’t reopen the local PDF. Choose or drop the saved file.',
     ja:'ローカル PDF を開き直せませんでした。保存済みのファイルを選択するかドロップしてください。',
   },
-  syntheticPdfsOnlyChooseA: {
-    en:'Synthetic PDFs only · Choose a saved file up to 8 MiB and 100 pages. Check extracted text against the image.',
-    ja:'テスト用 PDF 専用 · 保存済みファイルを選択してください（8 MiB、100ページまで）。抽出した文章を画像と照合してください。',
+  chooseSavedPdf: {
+    en:'Choose a saved PDF up to 8 MiB and 100 pages. Check extracted text against the image.',
+    ja:'保存済みの PDF を選択してください（8 MiB、100 ページまで）。抽出した文章を画像と照合してください。',
   },
   pdfPageText: { en:'Page text', ja:'ページのテキスト' },
   pdfAlignmentFailed: { en:'Text couldn’t be aligned to this page.', ja:'テキストをページに重ねられませんでした。' },
@@ -438,14 +438,14 @@ export const copy = {
   replacePassagesAndMoveTheir: { en:'Replace passages and move their notes to the document?', ja:'ハイライトを置き換え、メモを文書に移しますか？' },
   selectTextToSaveA: { en:'Select text to save a highlight.', ja:'文章を選択してハイライトを保存できます。' },
   // recovery/labels
-  developmentPreviewUseSyntheticData: {
-    en:'Development preview · Use synthetic data only. Uninstalling can erase the local library.',
-    ja:'開発版 · テストデータ専用です。アンインストールするとライブラリが消える場合があります。',
+  uninstallingCanEraseLibrary: {
+    en:'Uninstalling can erase the local library.',
+    ja:'アンインストールするとライブラリが消える場合があります。',
   },
   encryptedBackup: { en:'Encrypted backup', ja:'暗号化バックアップ' },
   lostPasswordsCannotBeRecovered: {
-    en:'Lost passwords cannot be recovered. Only the backup is encrypted. Avoid synced folders. Maximum library size for this preview is 8 MiB.',
-    ja:'パスワードは再発行できません。暗号化の対象はバックアップのみです。同期フォルダーを避けてください。開発版の上限は 8 MiB です。',
+    en:'Lost passwords cannot be recovered. Only the backup is encrypted. Avoid synced folders. The maximum library size for backup is 8 MiB.',
+    ja:'パスワードは再発行できません。暗号化の対象はバックアップのみです。同期フォルダーを避けてください。バックアップできるライブラリの上限は 8 MiB です。',
   },
   newBackupPassword: { en:'New backup password', ja:'新しいパスワード' },
   repeatPassword: { en:'Repeat password', ja:'パスワードを再入力' },

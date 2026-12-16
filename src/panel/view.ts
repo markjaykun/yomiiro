@@ -10,7 +10,7 @@ const feedback = document.getElementById('feedback')!
 const report = (text:string) => { if (feedback.textContent !== text) feedback.textContent = text }
 const loading = t('loadingCurrentPage')
 const unavailable = t('cantReadThisPageCheck')
-document.getElementById('warning')!.textContent = t('previewSyntheticDataOnly')
+document.getElementById('warning')!.textContent = t('sitesCanSeeHighlights')
 let current: View | undefined
 let state = cardState()
 let child: string | undefined

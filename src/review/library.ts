@@ -356,7 +356,7 @@ function setAvailable(available:boolean) {
   for (const id of ['tools','search','filter-panel','chips']) byId(id).hidden = !available
   if (!available) actions.hidden = true
 }
-byId('warning').textContent = t('privatePreviewUseOnlySynthetic')
+byId('warning').textContent = t('libraryStaysInProfile')
 document.title = t('library') + ' · Yomiiro'
 updateView()
 channels.onmessage = load

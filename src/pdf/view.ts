@@ -35,7 +35,7 @@ document.documentElement.lang = uiLocale()
 document.getElementById('heading')!.textContent = t('pdfPageViewer')
 document.title = t('pdfPageViewer') + ' · Yomiiro'
 document.getElementById('picker-text')!.textContent = t('chooseAPdf')
-document.getElementById('warning')!.textContent = t('syntheticPdfsOnlyChooseA')
+document.getElementById('warning')!.textContent = t('chooseSavedPdf')
 document.getElementById('drop-hint')!.textContent =
   t(location.hash === '#downloaded-copy' ? 'chooseDownloadedPdf' : 'dropPdfHint')
 text.setAttribute('aria-label',t('pdfPageText'))

@@ -2,7 +2,7 @@
 
 Highlight a passage, add a question and come back to it in Chrome. Yomiiro keeps a searchable library in your browser profile. Tag colors tell you why you marked a passage. Review status tells you whether you still want to study it.
 
-**Development preview.** Use a disposable profile and synthetic examples. Build from source with the [contribution guide](CONTRIBUTING.md).
+No account is required. To build from source, follow the [contribution guide](CONTRIBUTING.md).
 
 [Build from source](CONTRIBUTING.md#local-build) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md) · [日本語](#日本語)
 
@@ -33,7 +33,7 @@ Start with the [local build and tests](CONTRIBUTING.md), read our [community sta
 
 ## 日本語
 
-読み色は、選んだ文章と疑問を Chrome のプロファイルに保存する拡張機能です。色は選んだ理由を、学習状態は復習の必要性を表します。開発版ではテスト用プロファイルと架空の文章をお使いください。外部の AI への自動送信はありません。削除や移行の前に暗号化バックアップを作成し、パスワードは別に保管してください。
+読み色は、選んだ文章と疑問を Chrome のプロファイルに保存する拡張機能です。色は選んだ理由を、学習状態は復習の必要性を表します。アカウントの登録は不要で、外部の AI への自動送信もありません。削除や移行の前に暗号化バックアップを作成し、パスワードは別に保管してください。
 
 ### 試してみる
 

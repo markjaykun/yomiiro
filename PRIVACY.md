@@ -1,6 +1,6 @@
-# Privacy in the private preview · プライバシーについて
+# Privacy policy · プライバシーポリシー
 
-**Use synthetic data only.** This notice covers the unpacked extension. The feasibility lab and development tools are separate. [Report a concern](SECURITY.md).
+This policy covers the Yomiiro Chrome extension. The feasibility lab and development tools are separate. [Report a concern](SECURITY.md).
 
 ## What stays in Chrome
 
@@ -28,7 +28,7 @@ Delete a passage or document, or use **Erase local data and settings** to clear 
 
 ## 日本語
 
-**開発版では架空のテストデータだけを使用してください。** この説明は展開して読み込む拡張機能が対象です。検証用の実験環境や開発ツールは別です。[問題の報告方法](SECURITY.md)
+このポリシーは Chrome 拡張機能「読み色」が対象です。検証用の実験環境や開発ツールは対象外です。[問題の報告方法](SECURITY.md)
 
 ### Chrome に保存する情報
 
