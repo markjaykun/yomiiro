@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { accessSync, constants, readFileSync, readdirSync } from 'node:fs'
-import { isAbsolute } from 'node:path'
+import { isAbsolute, join, relative, sep } from 'node:path'
 import { release } from 'node:os'
 
 const versions = [
@@ -26,8 +26,12 @@ if (reading) {
   if (coverage) suites.push('local-html','embedded','pdf-sandbox','pdf-view','pdf-reading','cross-source','manual-note')
   if (preview) suites.push('private-preview','restart')
   const hash = createHash('sha256')
-  for (const name of readdirSync('build/safety').sort())
-    hash.update(name).update('\0').update(readFileSync('build/safety/' + name))
+  const root = 'build/safety'
+  const paths = readdirSync(root,{withFileTypes:true,recursive:true})
+    .filter(entry => entry.isFile())
+    .map(entry => relative(root,join(entry.parentPath,entry.name)).split(sep).join('/'))
+  for (const path of paths.sort())
+    hash.update(path).update('\0').update(readFileSync(join(root,path)))
   console.log('Safety bundle',hash.digest('hex'))
 }
 console.log(preview ? 'Phase 5' : coverage ? 'Phase 4' : review ? 'Phase 3' : reading ? 'Phase 2' : safety ? 'Phase 1' : 'Phase 0', process.platform, release(), process.arch, process.version)

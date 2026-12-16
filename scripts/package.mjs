@@ -2,7 +2,7 @@ import { crc32 } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
 import { inspect, sha256 } from './inspect.mjs'
 
-// Small, flat ZIP32 with stored entries. Only reviewed ASCII names from
+// Small ZIP32 with stored entries. Only reviewed ASCII paths from
 // inspect() are accepted. No compression variability, path or host metadata.
 const entries = inspect('build/safety')
 const records = [], directory = []

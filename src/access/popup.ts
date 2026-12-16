@@ -13,7 +13,7 @@ let pending = false
 
 el('heading').textContent = t('canIHighlightHere')
 el('more').textContent = t('accessSettings')
-el('preview').textContent = t('httpsPreviewSyntheticDataOnly')
+el('preview').textContent = t('siteAccessIsOptional')
 
 function action(container:string, label:string, run:() => Promise<unknown>, update = true) {
   const b = document.createElement('button')

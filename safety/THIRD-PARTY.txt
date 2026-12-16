@@ -1,4 +1,4 @@
-Yomiiro private preview
+Yomiiro
 Project license: Apache-2.0 (LICENSE.txt)
 
 PDF.js (pdfjs-dist 6.5.438)

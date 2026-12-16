@@ -11,10 +11,14 @@ async function check() {
   }
   const files = git('diff','--cached','--no-renames','--name-only','--diff-filter=ACMT','-z').split('\0').filter(Boolean)
   const safeDocument = /^(?:README|PRIVACY|SECURITY|CHANGELOG|CONTRIBUTING|AGENTS|CODE_OF_CONDUCT|\.github\/pull_request_template)\.md$/
-  // Pin individually reviewed synthetic screenshots. All other binaries stay blocked.
-  const screenshots = new Map([
+  // Pin individually reviewed artwork and synthetic screenshots.
+  const images = new Map([
     ['.github/images/reader.png','4af1dba81ea789488ba41cf6ee112f623788bee21d97fc8a9912e8231452d221'],
     ['.github/images/library.png','0856705383783a5f3b59db9299c63173fdae29891b2bf3ddb217eb5fea649199'],
+    ['safety/icon16.png','51f8a80fc9ea3b8409f4b2494c75f351baac829582af6c600624eaa73580dfef'],
+    ['safety/icon32.png','b4eb0a82b559812ff0a588e0e1cc0aa58031b767165af553aa959e6e8845f3fd'],
+    ['safety/icon48.png','eead833d983a41cab8cac59fccc91ceeba5f2a9db2dd310206087729c1bb8178'],
+    ['safety/icon128.png','b97c5fef48c171d40d4225af773a85f06e6f74cd15ef9978d4e64201b532611e'],
   ])
   const privatePath = /(^|\/)(?:private|profiles|exports|backups|\.local|\.env(?:\.[^/]*)?|\.ssh|\.aws|node_modules|dist|build|docs)(?:\/|$)|roadmap|handoff|research|(?:^|[-_.\/])prd\b|\.(?:zip|crx|log|key|pem|p12|yomiiro)$/i
   const secret = /-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[\w]{20,}|github_pat_[\w]{20,}|\bAKIA[A-Z0-9]{16}\b|(?:\/Users\/|\/home\/|[A-Z]:\\Users\\)[^/\\\s]+|\{\{SECURITY_CONTACT\}\}/i
@@ -25,11 +29,11 @@ async function check() {
     const entry = git('ls-files','--stage','-z','--',':(literal)'+name)
     const match = /^100(?:644|755) ([a-f0-9]+) 0\t/.exec(entry)
     if (!match) throw Error('Review symlinks, submodules and non-regular paths.')
-    if (screenshots.has(name)) {
+    if (images.has(name)) {
       const {createHash} = await import('node:crypto')
       const bytes = execFileSync('git',['cat-file','blob',match[1]])
-      if (createHash('sha256').update(bytes).digest('hex') !== screenshots.get(name))
-        throw Error('Review the synthetic screenshot before updating its digest.')
+      if (createHash('sha256').update(bytes).digest('hex') !== images.get(name))
+        throw Error('Review the image before updating its digest.')
       continue
     }
     const value = git('cat-file','blob',match[1])

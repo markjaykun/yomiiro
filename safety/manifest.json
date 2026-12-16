@@ -3,7 +3,14 @@
   "name": "Yomiiro · 読み色",
   "version": "0.1.0",
   "minimum_chrome_version": "158.0.8127.107",
-  "description": "Private development build for testing HTTPS highlighting and encrypted recovery.",
+  "default_locale": "en",
+  "description": "__MSG_extensionDescription__",
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
   "incognito": "not_allowed",
   "permissions": [
     "activeTab",
