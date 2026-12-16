@@ -2,6 +2,26 @@
 
 Changes are listed newest first. A version in this file does not by itself indicate a published Chrome Web Store build.
 
+## 0.1.1 (2026-12-16)
+
+
+### Features
+
+* add library filters and daily review ([0aaba9a](https://github.com/markjaykun/yomiiro/commit/0aaba9a52e3445d53cd066da416e23d14568337a))
+* centralize bilingual interface copy and reflow checks ([01a4e48](https://github.com/markjaykun/yomiiro/commit/01a4e483dde8f221d042152d66d224ccb08a6fb6))
+* highlight directly on aligned PDF pages ([1757b35](https://github.com/markjaykun/yomiiro/commit/1757b35fb35d260c3262690290b2ce3257125564))
+* improve PDF reading, export and recovery ([de36841](https://github.com/markjaykun/yomiiro/commit/de36841794128aeb9da6011d2c4a76d05317ccd0))
+* introduce page-first PDF viewing and local tab handoff ([2a2cb7b](https://github.com/markjaykun/yomiiro/commit/2a2cb7b4c58e9df693f3607f2e807e0ffdddd9fc))
+* prepare the extension for public release ([514dff4](https://github.com/markjaykun/yomiiro/commit/514dff413c9bf2c22ff757839330c1ea0021cb31))
+* refresh page capture and the reading panel ([1d662fe](https://github.com/markjaykun/yomiiro/commit/1d662feab4b0e1d0037e676900ac8739b848e781))
+
+
+### Bug Fixes
+
+* offer inline tags for native Option-Shift word selections ([a51cf49](https://github.com/markjaykun/yomiiro/commit/a51cf49bdc5d0038af803c7d3fa6369d4abf6f91))
+* start each draft from the last merged manifest without requiring tags ([b29fdbf](https://github.com/markjaykun/yomiiro/commit/b29fdbfd059e26585434a77684c60ae7084ddaa0))
+* verify release versions separately from pinned manifest security fields ([b91ebba](https://github.com/markjaykun/yomiiro/commit/b91ebba912a40290a044215d5e5da0825b996183))
+
 ## 0.1.0 — Development baseline (unreleased)
 
 This is the starting point for testing from source. Use a disposable browser profile and synthetic documents.
