@@ -5,7 +5,7 @@ import { uiLocale } from '../copy'
 import { read, replace } from '../library/database'
 import { serialize } from '../library/payload'
 import { requireValid, type Row } from '../library/records'
-import { digest } from './anchors'
+import { digest, maxTextUnits } from './anchors'
 import { cleanLink } from '../review/export'
 import { mark, meta, revised, type Of } from './edit'
 import { change, defaults, edit, tags } from './library'
@@ -14,7 +14,7 @@ import { resolve } from './restore'
 
 const id = z.uuid()
 const selection = z.strictObject({
-  start: z.int().min(0).max(1048576), end: z.int().positive().max(1048576),
+  start: z.int().min(0).max(maxTextUnits), end: z.int().positive().max(maxTextUnits),
   hint: z.string().regex(/^positions-v1:[a-f0-9]{64}$/).optional(),
   wholeRun: z.boolean(), quote: z.string().min(1).max(4096), prefix: z.string().max(128), suffix: z.string().max(128),
 })

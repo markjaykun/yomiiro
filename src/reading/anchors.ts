@@ -24,6 +24,8 @@ export function proof(nonce: string, span: Span) {
   return digest(JSON.stringify([nonce, span.prefix.slice(-12), span.quote, span.suffix.slice(0,12),
     span.hint?.startsWith('positions-v1:') ? [span.start,span.hint] : null]))
 }
+// Preserve the original 256 × 4096 UTF-16 offset space across capture and restore.
+export const maxTextUnits = 1_048_576
 export type Block = { text: string, offset: number }
 export type Probe = ReturnType<typeof probeFor>
 

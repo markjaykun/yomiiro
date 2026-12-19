@@ -29,4 +29,19 @@ try {
   assert.deepEqual(blocks[0],{kind:'code',text:'if x:\n  return 1'})
   assert.deepEqual(blocks.at(-1),{kind:'cell',text:'42',columnLabel:2,rowLabel:3})
   console.log('PASS visible cross-inline selection and private content barriers')
+
+  // A document's text budget is independent of the number of paragraphs.
+  await page.setContent('<p>one</p>'.repeat(256) + '<p>last</p>')
+  assert.deepEqual(await page.evaluate(() => {
+    const runs = surface.scan()
+    return [runs.length, runs.at(-1).offset, surface.rangeAt(runs,768,772).toString()]
+  }),[257,768,'last'])
+  await assert.rejects(page.evaluate(() => surface.snapshot(surface.scan())),/Snapshot too large/)
+  await page.setContent(('<p>' + 'a'.repeat(4096) + '</p>').repeat(256))
+  assert.equal(await page.evaluate(() => surface.scan().length),256)
+  await assert.rejects(page.evaluate(() => {
+    document.body.appendChild(document.createElement('p')).textContent = 'x'
+    surface.scan()
+  }),/Scope too large/)
+  console.log('PASS long articles, bounded text offsets and independent snapshot limit')
 } finally { await browser.close() }
