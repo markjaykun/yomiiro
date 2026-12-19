@@ -2,6 +2,15 @@
 
 Changes are listed newest first. A version in this file does not by itself indicate a published Chrome Web Store build.
 
+## 0.1.2 (2026-12-19)
+
+
+### Bug Fixes
+
+* allow long articles within the existing text and DOM budgets ([c714e03](https://github.com/markjaykun/yomiiro/commit/c714e0350a7ad9b438ce5c62afacf40fb748f257))
+* give recovery steps for highlight and snapshot failures ([7282a70](https://github.com/markjaykun/yomiiro/commit/7282a70bfcee315f3f7ac53b6f4b0545f8a6ab8d))
+* preserve exact highlights on long web articles ([511de6d](https://github.com/markjaykun/yomiiro/commit/511de6dfa36dd3f0e872d218a5e3546d561c0b94))
+
 ## 0.1.1 (2026-12-16)
 
 
