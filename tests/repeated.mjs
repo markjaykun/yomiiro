@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { exercise } from './safety-context.mjs'
 
-await exercise(async ({page,context,root,sink}) => {
+for (const grow of [false,true]) await exercise(async ({page,context,root,sink}) => {
   await page.goto(root + 'panel.html')
   const site = await context.newPage()
   sink.beginFixtureNavigation()
-  const body = '<p>Study documentation examples.</p><p>Lire la documentation ici.</p>' +
+  const original = '<p>Study documentation examples.</p><p>Lire la documentation ici.</p>' +
     '<p>同じ言葉です。</p><p>同じ言葉です。</p>'
+  let body = original
   await site.route('https://fixture.invalid/',r => r.fulfill({contentType:'text/html; charset=utf-8',body}))
   await site.goto('https://fixture.invalid/')
   const choose = async (index,word,tag,total) => {
@@ -42,6 +43,27 @@ await exercise(async ({page,context,root,sink}) => {
   await site.reload()
   await site.waitForFunction(() => CSS.highlights.size === 3)
   assert.deepEqual(await painted(),all)
+  if (grow) {
+    // A short page grows into a long article. Existing marks must survive,
+    // including both identical passages with different colors.
+    body = original + '<p>Same phrase.</p>'.repeat(934)
+    await site.reload()
+    await site.waitForFunction(() => CSS.highlights.size === 3)
+    assert.deepEqual(await painted(),all)
+    await choose(937,'phrase',2,4)
+    const extended = [...all,[937,5,'phrase',initial[0][3]]]
+    assert.deepEqual(await painted(),extended)
+    await site.reload()
+    await site.waitForFunction(() => CSS.highlights.size === 4)
+    assert.deepEqual(await painted(),extended)
+    // Removing the final occurrence must never move it onto another copy.
+    await site.evaluate(() => document.querySelectorAll('p')[937].remove())
+    await page.waitForFunction(() => document.querySelectorAll('.missing').length === 1)
+    assert.deepEqual(await painted(),all)
+    assert.equal(await page.locator('article').count(),4)
+    console.log('PASS existing marks and exact late occurrence on a long article')
+    return
+  }
   // Losing an identical passage must not transfer either mark to its twin.
   await site.evaluate(() => document.querySelectorAll('p')[3].remove())
   await page.waitForFunction(() => document.querySelectorAll('.missing').length === 2)

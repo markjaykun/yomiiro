@@ -1,5 +1,5 @@
 import type { Span } from './edit'
-import type { Block } from './anchors'
+import { maxTextUnits, type Block } from './anchors'
 
 type Run = Block & { nodes: Text[] }
 const excluded = 'form,input,textarea,button,select,option,script,style,noscript,template,iframe,svg,canvas,object,embed,video,audio,br,hr,[contenteditable],[inert],[hidden],[aria-hidden="true"],[role="textbox"]'
@@ -33,8 +33,10 @@ export function scan(ignore?: Element, root = document.body, chat = false) {
         current = undefined
         return
       }
+      // The traversal budget bounds the run count. Never truncate a scan:
+      // later text can change which occurrence a saved quote identifies.
+      if (units + node.length > maxTextUnits) throw Error('Scope too large')
       if (!current || block !== parent) {
-        if (blocks.length >= 256) throw Error('Incomplete scope')
         blocks.push(current = { text: '', offset: units, nodes: [] })
         parent = block
       }
@@ -90,6 +92,7 @@ export function rangeAt(blocks: Run[], start: number, end: number) {
 
 // Refer only to other visible blocks in this explicitly requested snapshot.
 export function snapshot(blocks: Run[]) {
+  if (blocks.length > 256) throw Error('Snapshot too large')
   const cells = blocks.map(b => b.nodes[0]?.parentElement?.closest('td,th'))
   function label(cell?: Element) {
     if (!cell || cell.tagName !== 'TH') return

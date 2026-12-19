@@ -63,7 +63,8 @@ async function save(action:Action) {
   } catch {
     await load()
     if (current?.binding === binding)
-      report(t('couldntSaveYourChangesWerent'))
+      report(t(action.op === 'capture' ? 'highlightSaveFailed'
+        : action.op === 'snapshot' ? 'snapshotSaveFailed' : 'couldntSaveYourChangesWerent'))
   } finally { busy = false; active?.removeAttribute('aria-busy') }
 }
 function render(view:View,target?:string) {
