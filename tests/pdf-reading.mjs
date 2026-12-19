@@ -264,6 +264,11 @@ await exercise(async ({page,root,context}) => {
   await load(shortFile,'short.pdf')
   const beforePalette = await page.evaluate(() => document.documentElement.clientWidth)
   await selectPdf(page)
+  await page.waitForFunction(() => document.documentElement.scrollHeight > innerHeight)
+  // Overlay scrollbars leave the viewport width unchanged. Exercise the
+  // same contraction explicitly when the platform does not supply it.
+  if (await page.evaluate(() => document.documentElement.clientWidth) === beforePalette)
+    await page.setViewportSize({width:305,height:630})
   await page.waitForFunction(before => document.documentElement.clientWidth < before,beforePalette)
   await page.waitForFunction(() => {
     const host = document.querySelector('#page-well > div:not([id])')
