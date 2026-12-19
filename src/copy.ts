@@ -68,6 +68,14 @@ export const copy = {
     ja:'{count} 件のメモ付きハイライトを置き換え、メモを文書に移しますか？',
   },
   updatedLocally: { en:'Updated locally', ja:'更新しました' },
+  highlightSaveFailed: {
+    en:'Couldn’t save the highlight. Reselect text within one paragraph. For very large pages, try a saved PDF or a document note.',
+    ja:'ハイライトを保存できませんでした。段落内で文章を選び直してください。ページが大きすぎる場合は、保存した PDF や文書メモをお試しください。',
+  },
+  snapshotSaveFailed: {
+    en:'Couldn’t save the snapshot. Snapshots are limited to 256 text blocks. Try highlighting a passage instead.',
+    ja:'本文を保存できませんでした。保存できるのは 256 ブロックまでです。必要な箇所をハイライトしてみてください。',
+  },
   couldntSaveYourChangesWerent: { en:'Couldn’t save. Your changes weren’t applied.', ja:'保存できませんでした。変更は適用されていません。' },
   currentPage: { en:'Current page', ja:'現在のページ' },
   localHtml: { en:'Local HTML', ja:'ローカル HTML' },
