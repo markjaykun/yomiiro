@@ -8,6 +8,13 @@ await exercise(async ({page,root,context}) => {
   const file = await print.pdf()
   await print.setContent('<div style="width:80px;height:80px;background:black"></div>')
   const scan = await print.pdf({printBackground:true})
+  const pages = async count => {
+    await print.setContent('<style>p + p { break-before:page }</style>' +
+      Array.from({length:count},(_,i) => '<p>Sheet '+(i+1)+'</p>').join(''))
+    return print.pdf()
+  }
+  const atLimit = await pages(300)
+  const overLimit = await pages(301)
   await print.close()
 
   await page.goto(root+'pdf.html')
@@ -207,6 +214,20 @@ await exercise(async ({page,root,context}) => {
   await at('file')
   await data.dispose()
 
+  await load(atLimit)
+  await page.locator('#text').getByText('Sheet 1',{exact:true}).waitFor()
+  await jump.fill('300')
+  await jump.press('Enter')
+  await page.locator('#text').getByText('Sheet 300',{exact:true}).waitFor()
+  await at('page-heading')
+  assert.equal(await next.isDisabled(),true)
+  await load(overLimit)
+  await page.getByText(localized('This PDF exceeds the 300-page limit.',
+    'この PDF は上限の 300 ページを超えています。')).waitFor()
+  assert.equal(await page.locator('iframe, #text span').count(),0)
+  await at('file')
+  console.log('PASS navigation to page 300 and rejection of 301 pages')
+
   await load(scan)
   await page.getByText(/This page has no selectable text|このページには選択できるテキストがありません/).waitFor()
   assert.equal(await page.locator('canvas').isVisible(),true)
@@ -214,13 +235,36 @@ await exercise(async ({page,root,context}) => {
   assert.equal(await page.locator('#text-fallback').isVisible(),false)
   await at('page-heading')
 
-  for (const bad of [Buffer.from('invalid'),Buffer.alloc(8*1024*1024+1)]) {
-    await load(bad)
-    await page.getByText(localized('Couldn’t open this PDF. Check file size, page count or encryption.',
-      'PDF を開けませんでした。ファイルの容量、ページ数、暗号化を確認してください。'),{exact:true}).waitFor()
-    assert.equal(await page.locator('iframe, #text span').count(),0)
-    assert.equal(await page.evaluate(() => document.activeElement?.id),'file')
-  }
+  await load(Buffer.from('invalid'))
+  await page.getByText(localized('Couldn’t open this PDF. Check file size, page count or encryption.',
+    'PDF を開けませんでした。ファイルの容量、ページ数、暗号化を確認してください。'),{exact:true}).waitFor()
+  assert.equal(await page.locator('iframe, #text span').count(),0)
+  await at('file')
+
+  // Pad before startxref so the original offsets stay valid. Build locally
+  // to avoid sending a 100 MiB buffer through the browser test protocol.
+  const sized = await page.evaluateHandle(bytes => {
+    const data = new Uint8Array(bytes)
+    const split = new TextDecoder('latin1').decode(data).lastIndexOf('startxref')
+    if (split < 0) throw Error('Missing PDF trailer')
+    return new File([data.subarray(0,split),new Uint8Array(100*1024*1024-data.length).fill(32),
+      data.subarray(split)],'large.pdf',{type:'application/pdf'})
+  },[...file])
+  const drop = extra => page.evaluate(([file,extra]) => {
+    const dataTransfer = new DataTransfer()
+    dataTransfer.items.add(extra ? new File([file,' '],'over.pdf') : file)
+    window.dispatchEvent(new DragEvent('drop',{dataTransfer}))
+    return document.querySelector('#feedback').textContent
+  },[sized,extra])
+  assert.match(await drop(false),/large PDF|大きな PDF/)
+  await page1.waitFor()
+  await at('page-heading')
+  assert.equal(await page.innerText('#text'),'Example')
+  assert.match(await drop(true),/100 MiB/)
+  assert.equal(await page.locator('iframe, #text span').count(),0)
+  await at('file')
+  await sized.dispose()
+  console.log('PASS exactly 100 MiB accepted and one extra byte rejected')
   await page.evaluate(() => {
     const Channel = MessageChannel
     window.MessageChannel = class {

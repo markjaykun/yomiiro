@@ -1,7 +1,20 @@
 import { maxBytes, maxPages, maxPixels, maxText } from './limits'
 import { pdfDimension, validLayout, type PdfLayout } from './layout'
 
-export async function renderPage(file:File, number:number, signal:AbortSignal) {
+export class PdfPageLimitError extends Error {}
+
+// Reading and hashing a File cannot be aborted midway. Serialize requests
+// per reader so rapid replacements cannot start multiple full-size reads.
+let idle = Promise.resolve()
+
+export function renderPage(file:File, number:number, signal:AbortSignal) {
+  const result = idle.then(() => render(file,number,signal))
+  idle = result.then(() => {},() => {})
+  return result
+}
+
+async function render(file:File, number:number, signal:AbortSignal) {
+  signal.throwIfAborted()
   if (!file.size || file.size > maxBytes) throw Error()
   const bytes = new Uint8Array(await file.arrayBuffer())
   signal.throwIfAborted()
@@ -22,6 +35,7 @@ export async function renderPage(file:File, number:number, signal:AbortSignal) {
       deadline.onabort = () => reject(Error())
       port1.onmessageerror = () => reject(Error())
       port1.onmessage = ({data}) => {
+        if (data === 'too-many-pages') return reject(new PdfPageLimitError())
         const {version,page,pages,text,bitmap,layout} = data ?? {}
         if (!(bitmap instanceof ImageBitmap)) return reject(Error())
         if (deadline.aborted || version !== 1 || page !== number ||

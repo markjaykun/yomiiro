@@ -39,6 +39,18 @@ function describe(message:string, detail?:string) {
   el('message').textContent = detail ? message + ' ' + detail : message
 }
 
+// Check only the top document type. Never fetch the URL to identify a PDF.
+async function isWebPdf(tabId:number) {
+  try {
+    const [frame] = await chrome.scripting.executeScript({
+      target:{tabId}, world:'ISOLATED', func:() => document.contentType === 'application/pdf',
+    })
+    return frame?.result === true
+  } catch {
+    return false
+  }
+}
+
 async function render(outcome?:string, refocus = false) {
   const version = ++revision
   for (const id of ['options','advanced','footer']) el(id).replaceChildren()
@@ -49,10 +61,12 @@ async function render(outcome?:string, refocus = false) {
     const tab = await activeTab()
     const url = tab?.url ?? ''
     const parsed = URL.parse(url)
-    const pdf = pdfTabUrl(url)
+    let pdf = pdfTabUrl(url)
     const host = pattern(url)
     let [state, singleKey]: [Policy & { origins:string[] },boolean] =
       await Promise.all([send({ op:'status' }),send({ op:'singleKey' })])
+    if (!pdf && tab?.id != null && parsed && ['https:','http:'].includes(parsed.protocol) &&
+        !state.paused && !(host && state.excluded.includes(host)) && await isWebPdf(tab.id)) pdf = parsed
     const current = await activeTab()
     if (version !== revision) return
     if (tab?.id !== current?.id || url !== (current?.url ?? '')) return render(outcome,refocus)
