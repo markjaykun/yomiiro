@@ -1,3 +1,4 @@
+import { releaseNotes } from './assets.mjs'
 import './notes.mjs'
 import { readFileSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -117,3 +118,14 @@ checkNotes(created.request.body.toString(),followingVersion,'c'.repeat(40))
 assert.match(second,/subsequent correction/)
 assert.equal(second.split('synthetic reading regression').length,updated.split('synthetic reading regression').length)
 console.log('PASS second draft after an untagged merge, without repeated changes')
+
+const release = {
+  version:'0.2.0', previous:'0.1.9', title:'chore(main): release 0.2.0',
+  changelog:'# Changelog\n\n## 0.2.0 (2026-01-01)\n\n### Features\n\n* Reading\n\n## 0.1.9\n\n* Older',
+}
+assert.equal(releaseNotes(release),'### Features\n\n* Reading\n')
+for (const change of [
+  {title:'fix: ordinary PR'}, {previous:'0.2.0'}, {previous:'1.0.0'},
+  {changelog:'## 0.1.9\n* Older'}, {changelog:'## 0.2.0\n\n## 0.1.9\n* Older'},
+]) assert.throws(() => releaseNotes({...release,...change}))
+console.log('PASS release version, PR title and changelog boundaries')

@@ -26,15 +26,25 @@ Use a Conventional Commit title such as `fix: keep a PDF note after zooming`. Ex
 
 ## Preparing a release PR
 
-Run `npm ci --prefix tools/release --ignore-scripts` and `node tools/release/check.mjs` for an offline simulation after installation. Use a full clone. Each merged version manifest starts a new changelog interval. Drafts use plain version headings and link individual commits because this workflow creates no tags. Run the repository scripts to apply this format. The draft label identifies the starting version so earlier merges can retain their labels without blocking new drafts. On clean, protected main, `node tools/release/run.mjs` uses GitHub CLI authentication to preview changes. Add `--public` for a public repository. A maintainer can append `--draft` to create or update a draft.
+Run `npm ci --prefix tools/release --ignore-scripts` and `node tools/release/check.mjs` for an offline simulation after installation. Use a full clone. Each merged version manifest starts a new changelog interval. Drafts use plain version headings and link individual commits so notes work before the tag exists. Run the repository scripts to apply this format. The draft label identifies the starting version so earlier merges can retain their labels without blocking new drafts. On clean, protected main, `node tools/release/run.mjs` uses GitHub CLI authentication to preview changes. Add `--public` for a public repository. A maintainer can append `--draft` to create or update a draft.
 
-For hosted preparation, the owner selects **Actions → Prepare release PR → Run workflow** on main. The workflow checks the repository identity, visibility and protected head before writing. It uses a short-lived GitHub App token. The owner reviews the changelog and version files, marks the PR ready, approves and merges it. The workflow has no approval, merge, tagging or publishing step.
+For hosted preparation, the owner selects **Actions → Prepare release PR → Run workflow** on main. The workflow checks the repository identity, visibility and protected head before writing. It uses a short-lived GitHub App token. The owner reviews the changelog and version files, marks the PR ready, approves and merges it. Preparation stops at the draft PR. Use the hosted bot for releases that should publish automatically.
 
 ### One-time GitHub App setup
 
 1. Create a dedicated GitHub App without webhooks. Grant repository read/write for Contents, Pull requests and Issues (for labels). Install only on Yomiiro. Grant no protection bypass.
 2. Restrict the **release-draft** environment to the main branch. Set its variable `RELEASE_APP_CLIENT_ID` and environment secret `RELEASE_APP_PRIVATE_KEY`. Keep the key out of source control, chat, job logs and contributor workflows.
 3. Keep the default Actions token read-only. Review changes to workflows and release scripts before dispatch. If the environment cannot be restricted to main, use the local preview and draft commands instead.
+
+## Publishing a GitHub Release
+
+Keep the bot's title `chore(main): release X.Y.Z` and review the five release files. When the owner merges the same-repository release bot PR into protected main, **Publish GitHub release** runs automatically. Ordinary merges, manually authored PRs and closed unmerged drafts do not publish. Use a merge commit or squash merge so the version changes appear together.
+
+1. The read-only job checks out the merge SHA, runs unit tests, verifies the extension inventory and compares two clean rebuilds. It checks the version increase, changelog heading and root ZIP manifest.
+2. A separate job uses the repository token with Contents write access. It creates `vX.Y.Z` at the merge commit and publishes the newest changelog entry with `yomiiro-X.Y.Z.zip` and `yomiiro-X.Y.Z.zip.sha256`. It downloads both assets to compare their bytes. This job needs no App key or Store credentials.
+3. For manual Chrome Web Store submission, download both assets from [GitHub Releases](https://github.com/markjaykun/yomiiro/releases). Run `shasum -a 256 -c yomiiro-X.Y.Z.zip.sha256` in their directory with the actual version. After it passes, upload only the versioned extension ZIP to the existing listing. GitHub's source archives contain the repository.
+
+For a transient failure, rerun the original workflow. Rerun all jobs if the temporary artifact has expired. A matching published release is verified again. If a draft, mismatched tag or incompatible assets remain, inspect the release and merge SHA before retrying. The workflow never moves an existing tag or overwrites published assets.
 
 ## Keep personal email out of commits
 
