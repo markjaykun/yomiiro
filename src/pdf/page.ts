@@ -3,7 +3,18 @@ import { pdfDimension, validLayout, type PdfLayout } from './layout'
 
 export class PdfPageLimitError extends Error {}
 
-export async function renderPage(file:File, number:number, signal:AbortSignal) {
+// Reading and hashing a File cannot be aborted midway. Serialize requests
+// per reader so rapid replacements cannot start multiple full-size reads.
+let idle = Promise.resolve()
+
+export function renderPage(file:File, number:number, signal:AbortSignal) {
+  const result = idle.then(() => render(file,number,signal))
+  idle = result.then(() => {},() => {})
+  return result
+}
+
+async function render(file:File, number:number, signal:AbortSignal) {
+  signal.throwIfAborted()
   if (!file.size || file.size > maxBytes) throw Error()
   const bytes = new Uint8Array(await file.arrayBuffer())
   signal.throwIfAborted()
