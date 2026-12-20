@@ -2,6 +2,17 @@
 
 Changes are listed newest first. A version in this file does not by itself indicate a published Chrome Web Store build.
 
+## 0.1.3 (2026-12-20)
+
+
+### Bug Fixes
+
+* allow local PDFs up to 100 MiB and warn on large files ([70a5186](https://github.com/markjaykun/yomiiro/commit/70a51865a12d8121308df20e23b84a91faf28e8a))
+* detect extensionless web PDFs by document type ([d702de9](https://github.com/markjaykun/yomiiro/commit/d702de98c742acc4c5d9884e5a1ec22013a2f248))
+* prevent overlapping full-file reads when switching PDFs ([c3451b4](https://github.com/markjaykun/yomiiro/commit/c3451b47838a74f36fe2669afb3d4a0300b24783))
+* recognize extensionless PDFs and support files up to 100 MiB and 300 pages ([f537f2b](https://github.com/markjaykun/yomiiro/commit/f537f2bf91d574745929769d20c98e28db0fff4f))
+* support PDFs through page 300 and explain page limit errors ([68f6374](https://github.com/markjaykun/yomiiro/commit/68f6374fdd57c85b7d8f1d5c87dbdc9aa50aa804))
+
 ## 0.1.2 (2026-12-19)
 
 
