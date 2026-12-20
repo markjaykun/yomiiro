@@ -235,13 +235,36 @@ await exercise(async ({page,root,context}) => {
   assert.equal(await page.locator('#text-fallback').isVisible(),false)
   await at('page-heading')
 
-  for (const bad of [Buffer.from('invalid'),Buffer.alloc(8*1024*1024+1)]) {
-    await load(bad)
-    await page.getByText(localized('Couldn’t open this PDF. Check file size, page count or encryption.',
-      'PDF を開けませんでした。ファイルの容量、ページ数、暗号化を確認してください。'),{exact:true}).waitFor()
-    assert.equal(await page.locator('iframe, #text span').count(),0)
-    assert.equal(await page.evaluate(() => document.activeElement?.id),'file')
-  }
+  await load(Buffer.from('invalid'))
+  await page.getByText(localized('Couldn’t open this PDF. Check file size, page count or encryption.',
+    'PDF を開けませんでした。ファイルの容量、ページ数、暗号化を確認してください。'),{exact:true}).waitFor()
+  assert.equal(await page.locator('iframe, #text span').count(),0)
+  await at('file')
+
+  // Pad before startxref so the original offsets stay valid. Build locally
+  // to avoid sending a 100 MiB buffer through the browser test protocol.
+  const sized = await page.evaluateHandle(bytes => {
+    const data = new Uint8Array(bytes)
+    const split = new TextDecoder('latin1').decode(data).lastIndexOf('startxref')
+    if (split < 0) throw Error('Missing PDF trailer')
+    return new File([data.subarray(0,split),new Uint8Array(100*1024*1024-data.length).fill(32),
+      data.subarray(split)],'large.pdf',{type:'application/pdf'})
+  },[...file])
+  const drop = extra => page.evaluate(([file,extra]) => {
+    const dataTransfer = new DataTransfer()
+    dataTransfer.items.add(extra ? new File([file,' '],'over.pdf') : file)
+    window.dispatchEvent(new DragEvent('drop',{dataTransfer}))
+    return document.querySelector('#feedback').textContent
+  },[sized,extra])
+  assert.match(await drop(false),/large PDF|大きな PDF/)
+  await page1.waitFor()
+  await at('page-heading')
+  assert.equal(await page.innerText('#text'),'Example')
+  assert.match(await drop(true),/100 MiB/)
+  assert.equal(await page.locator('iframe, #text span').count(),0)
+  await at('file')
+  await sized.dispose()
+  console.log('PASS exactly 100 MiB accepted and one extra byte rejected')
   await page.evaluate(() => {
     const Channel = MessageChannel
     window.MessageChannel = class {

@@ -1,7 +1,7 @@
 import { t, uiLocale } from '../copy'
 import { annotate, type PdfAnnotation } from './annotate'
 import { PdfPageLimitError, renderPage } from './page'
-import { maxBytes } from './limits'
+import { largeBytes, maxBytes } from './limits'
 import { hasFileAccess, localPdfUrl } from './reopen'
 import { textLayer } from './text-layer'
 
@@ -169,7 +169,7 @@ async function open(file:File, number:number, flip = false) {
   controls.hidden = false
   pageNumber.removeAttribute('aria-invalid')
   updateControls()
-  report(t('readingPdfLocally'))
+  report(t(file.size > largeBytes ? 'readingLargePdf' : 'readingPdfLocally'))
   try {
     const page = await renderPage(file,number,signal)
     if (signal.aborted) page.bitmap.close()
@@ -225,8 +225,15 @@ async function open(file:File, number:number, flip = false) {
   }
 }
 
+function rejectOversize() {
+  clear()
+  input.focus()
+  report(t('pdfTooLarge'))
+}
+
 function choose(file:File) {
   reopening?.abort()
+  if (file.size > maxBytes) return rejectOversize()
   void open(file,1)
 }
 
@@ -251,12 +258,15 @@ async function reopen(id:string) {
       size += block.value.byteLength
       if (size > maxBytes) {
         await reader.cancel()
-        throw Error()
+        if (!request.signal.aborted) rejectOversize()
+        return
       }
-      chunks.push(block.value.slice())
+      chunks.push(block.value)
     }
     signal.throwIfAborted()
-    await open(new File(chunks,'local.pdf',{type:'application/pdf'}),1)
+    const file = new File(chunks,'local.pdf',{type:'application/pdf'})
+    chunks.length = 0
+    await open(file,1)
   } catch {
     if (!request.signal.aborted) {
       clear()
