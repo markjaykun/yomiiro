@@ -87,12 +87,29 @@ for (const granted of [false, true]) {
       assert.equal(await use(stale), false)
       assert.equal(await use(await begin()), true)
     }
+    const reopen = page.getByRole('button',{name:localized('Reopen in Yomiiro','読み色で開き直す'),exact:true})
+    const body = await page.pdf()
+    for (const path of ['/pdf/1234.56789v1','/download?id=42','/pdf/html']) {
+      const url = 'https://fixture.invalid'+path
+      const html = path.endsWith('/html')
+      let requests = 0
+      await site.route(url,route => {
+        requests++
+        return route.fulfill(html ? {contentType:'text/html',body:'<p>PDF guide</p>'}
+          : {contentType:'application/pdf',body})
+      })
+      await site.goto(url)
+      await page.reload()
+      await page.locator('#options button').first().waitFor()
+      assert.equal(await reopen.count(),html ? 0 : 1)
+      assert.equal(requests,1)
+    }
+    console.log('PASS extensionless PDFs detected by type while HTML keeps site controls')
     await site.route('https://fixture.invalid/synthetic.PDF?one=1',route => route.fulfill({
       contentType:'text/html',body:'<p>Synthetic PDF-tab URL fixture</p>',
     }))
     await site.goto('https://fixture.invalid/synthetic.PDF?one=1')
     await page.reload()
-    const reopen = page.getByRole('button',{name:localized('Reopen in Yomiiro','読み色で開き直す'),exact:true})
     await reopen.waitFor()
     assert.match(await page.locator('#message').textContent(),/downloaded copy|ダウンロードした PDF/)
     const [reader] = await Promise.all([context.waitForEvent('page'),reopen.click()])
