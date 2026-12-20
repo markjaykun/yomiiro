@@ -75,7 +75,7 @@ await exercise(async ({page,root,context}) => {
   assert.ok(many.text.length >= 8193)
   assert.equal(many.layout,null)
   assert.equal(await parse([1,2],1),false)
-  assert.equal(await parse(file,101),false)
+  assert.equal(await parse(file,301),false)
   await page.goto(root+'pdf.html')
   const load = async buffer => {
     await page.locator('#file').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:Buffer.from(buffer)})

@@ -1,6 +1,8 @@
 import { maxBytes, maxPages, maxPixels, maxText } from './limits'
 import { pdfDimension, validLayout, type PdfLayout } from './layout'
 
+export class PdfPageLimitError extends Error {}
+
 export async function renderPage(file:File, number:number, signal:AbortSignal) {
   if (!file.size || file.size > maxBytes) throw Error()
   const bytes = new Uint8Array(await file.arrayBuffer())
@@ -22,6 +24,7 @@ export async function renderPage(file:File, number:number, signal:AbortSignal) {
       deadline.onabort = () => reject(Error())
       port1.onmessageerror = () => reject(Error())
       port1.onmessage = ({data}) => {
+        if (data === 'too-many-pages') return reject(new PdfPageLimitError())
         const {version,page,pages,text,bitmap,layout} = data ?? {}
         if (!(bitmap instanceof ImageBitmap)) return reject(Error())
         if (deadline.aborted || version !== 1 || page !== number ||

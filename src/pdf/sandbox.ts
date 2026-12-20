@@ -22,7 +22,11 @@ window.addEventListener('message', async event => {
       disableFontFace:true,stopAtErrors:true,maxImageSize:maxPixels,canvasMaxAreaInBytes:maxPixels*4})
     task.onPassword = () => { void task?.destroy().catch(() => {}) }
     const pdf = await task.promise
-    if (pdf.numPages > maxPages || number > pdf.numPages) throw Error()
+    if (pdf.numPages > maxPages) {
+      port.postMessage('too-many-pages')
+      return
+    }
+    if (number > pdf.numPages) throw Error()
     const page = await pdf.getPage(number)
     const viewport = page.getViewport({scale:1})
     const width = Math.ceil(viewport.width), height = Math.ceil(viewport.height)

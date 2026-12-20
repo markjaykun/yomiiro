@@ -414,8 +414,8 @@ export const copy = {
     ja:'ローカル PDF を開き直せませんでした。保存済みのファイルを選択するかドロップしてください。',
   },
   chooseSavedPdf: {
-    en:'Choose a saved PDF up to 8 MiB and 100 pages. Check extracted text against the image.',
-    ja:'保存済みの PDF を選択してください（8 MiB、100 ページまで）。抽出した文章を画像と照合してください。',
+    en:'Choose a saved PDF up to 8 MiB and 300 pages. Check extracted text against the image.',
+    ja:'保存済みの PDF を選択してください（8 MiB、300 ページまで）。抽出した文章を画像と照合してください。',
   },
   pdfPageText: { en:'Page text', ja:'ページのテキスト' },
   pdfAlignmentFailed: { en:'Text couldn’t be aligned to this page.', ja:'テキストをページに重ねられませんでした。' },
@@ -438,6 +438,10 @@ export const copy = {
   pdfZoomPosition: { en:'Zoom: {percent}% of fit width', ja:'拡大率：幅に合わせた表示の {percent}%' },
   passagesAndNotes: { en:'Passages and notes', ja:'ハイライトとメモ' },
   thisPageHasNoSelectable: { en:'This page has no selectable text. OCR isn’t available.', ja:'このページには選択できるテキストがありません。OCR には対応していません。' },
+  pdfTooManyPages: {
+    en:'This PDF exceeds the 300-page limit.',
+    ja:'この PDF は上限の 300 ページを超えています。',
+  },
   couldntOpenThisPdfCheck: {
     en:'Couldn’t open this PDF. Check file size, page count or encryption.',
     ja:'PDF を開けませんでした。ファイルの容量、ページ数、暗号化を確認してください。',

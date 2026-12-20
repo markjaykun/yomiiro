@@ -8,6 +8,13 @@ await exercise(async ({page,root,context}) => {
   const file = await print.pdf()
   await print.setContent('<div style="width:80px;height:80px;background:black"></div>')
   const scan = await print.pdf({printBackground:true})
+  const pages = async count => {
+    await print.setContent('<style>p + p { break-before:page }</style>' +
+      Array.from({length:count},(_,i) => '<p>Sheet '+(i+1)+'</p>').join(''))
+    return print.pdf()
+  }
+  const atLimit = await pages(300)
+  const overLimit = await pages(301)
   await print.close()
 
   await page.goto(root+'pdf.html')
@@ -206,6 +213,20 @@ await exercise(async ({page,root,context}) => {
   await page.getByRole('status').getByText(/Couldn’t open this PDF|PDF を開けませんでした/).waitFor()
   await at('file')
   await data.dispose()
+
+  await load(atLimit)
+  await page.locator('#text').getByText('Sheet 1',{exact:true}).waitFor()
+  await jump.fill('300')
+  await jump.press('Enter')
+  await page.locator('#text').getByText('Sheet 300',{exact:true}).waitFor()
+  await at('page-heading')
+  assert.equal(await next.isDisabled(),true)
+  await load(overLimit)
+  await page.getByText(localized('This PDF exceeds the 300-page limit.',
+    'この PDF は上限の 300 ページを超えています。')).waitFor()
+  assert.equal(await page.locator('iframe, #text span').count(),0)
+  await at('file')
+  console.log('PASS navigation to page 300 and rejection of 301 pages')
 
   await load(scan)
   await page.getByText(/This page has no selectable text|このページには選択できるテキストがありません/).waitFor()

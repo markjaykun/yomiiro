@@ -1,6 +1,6 @@
 import { t, uiLocale } from '../copy'
 import { annotate, type PdfAnnotation } from './annotate'
-import { renderPage } from './page'
+import { PdfPageLimitError, renderPage } from './page'
 import { maxBytes } from './limits'
 import { hasFileAccess, localPdfUrl } from './reopen'
 import { textLayer } from './text-layer'
@@ -210,7 +210,7 @@ async function open(file:File, number:number, flip = false) {
     updateControls()
     focusPage()
     report(message)
-  } catch {
+  } catch (error) {
     if (!signal.aborted) {
       pending = undefined
       if (!flip) {
@@ -220,7 +220,7 @@ async function open(file:File, number:number, flip = false) {
         syncPageNumber()
         updateControls()
       }
-      report(t('couldntOpenThisPdfCheck'))
+      report(t(error instanceof PdfPageLimitError ? 'pdfTooManyPages' : 'couldntOpenThisPdfCheck'))
     }
   }
 }
