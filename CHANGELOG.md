@@ -2,6 +2,23 @@
 
 Changes are listed newest first. A version in this file does not by itself indicate a published Chrome Web Store build.
 
+## 0.1.4 (2026-12-22)
+
+
+### Features
+
+* offer highlight actions after touch selection on permitted pages ([39e6d92](https://github.com/markjaykun/yomiiro/commit/39e6d92e67bbdcaa2f198d5c50d75355c7ee61e3))
+* open HTTPS PDFs directly, resume saved pages and support touch highlighting ([15ca576](https://github.com/markjaykun/yomiiro/commit/15ca576df1efcbdcfae7ba23d1e56a4c06660b61))
+* open the active HTTPS PDF directly in the local reader ([20d6664](https://github.com/markjaykun/yomiiro/commit/20d66641144b683e08467110a46b0beac7edd448))
+* opt in to automatic foreground PDF opening per HTTPS origin ([9b8ca99](https://github.com/markjaykun/yomiiro/commit/9b8ca99855c766fcd24b0d756b847d18b0abd5ac))
+* resume saved PDFs at the last page without recording unmarked files ([3537af0](https://github.com/markjaykun/yomiiro/commit/3537af0a439c71617d0c15d38df792f6875c557a))
+* select PDF words by touch or pen and tap a tag to highlight ([aa808ad](https://github.com/markjaykun/yomiiro/commit/aa808ad68b93ef28bb797bc5660fc34ae30ff215))
+
+
+### Bug Fixes
+
+* read PDFs up to 1000 pages within the existing size limit ([daf8464](https://github.com/markjaykun/yomiiro/commit/daf8464d87c04ef09d01cb2119269150c491ce3b))
+
 ## 0.1.3 (2026-12-20)
 
 
