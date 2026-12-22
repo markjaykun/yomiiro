@@ -11,13 +11,21 @@ No account is required. To build from source, follow the [contribution guide](CO
 ## Try it
 
 1. On an HTTPS page, open Yomiiro and allow just this site. Select a phrase and choose **Unclear** in the inline toolbar. Add a question in the reading panel. Reload to check that the same occurrence returns. Use **Reconnect** if the text no longer matches.
-2. Choose **Open a PDF** and pick or drop a saved file. Select text directly on the rendered page, choose a tag and open **Passages and notes**. If alignment fails, choose **Read extracted text** and compare it with the image. Scans without selectable text have no OCR.
+2. On an HTTPS PDF, click the Yomiiro toolbar icon and choose **Reopen in Yomiiro**. For a saved copy, choose **Open a PDF**. Select text directly on the rendered page, choose a tag and open **Passages and notes**. If alignment fails, choose **Read extracted text** and compare it with the image. Scans without selectable text have no OCR.
 3. In the library, narrow the list by tag, site or collection. **Review today** offers up to five eligible passages. Mark one understood to remove it from the queue without changing its color.
 4. Preview Markdown, JSON or a study prompt before copying or downloading. You choose whether to share it. Yomiiro makes no AI calls.
 
 ![The review queue in light mode with a question about the Moon and a document note](.github/images/library.png)
 
 Both screenshots use invented reading material.
+
+## Reading PDFs
+
+The reader opens in a new tab. **Back to original PDF** returns to the source tab. For a public HTTPS PDF, Yomiiro requests the file again from its original site without cookies or a referrer. Sites requiring a login or redirect may need a saved copy. Files stay local and the reader accepts up to 100 MiB and 1,000 pages.
+
+- To open future PDFs automatically, open **Access settings** on a PDF and enable **Automatically open PDFs** for that site. This grants site access. Automatic requests are limited to foreground PDFs on that HTTPS origin. Disable the setting or revoke site access at any time.
+- In desktop Chrome on a touchscreen, tap a PDF word and then a tag. On a web page, select text with the system selection handles and tap a tag.
+- Reopening an annotated PDF with identical contents restores your last page and marks, even if you renamed the file.
 
 ## Your data
 
@@ -39,8 +47,10 @@ Start with the [local build and tests](CONTRIBUTING.md), read our [community sta
 
 1. [ビルド手順](CONTRIBUTING.md#local-build)に従い、Chrome の拡張機能画面でデベロッパー モードを有効にして、展開した `build/safety/` を読み込みます。
 2. HTTPS のテストページで、そのサイトだけを許可します。文章を選択して「疑問」を付け、メモを書きます。再読み込みして同じ箇所に色が付くか確認します。
-3. 「PDF を開く」から保存済みのテスト用 PDF を選び、ページ上の文章を選択します。位置が合わない場合は「抽出したテキストを読む」で画像と照合してください。
+3. HTTPS の PDF で「読み色で開き直す」を選ぶと、Cookie や参照元を送らずに元のサイトから再取得します。ログインや転送が必要な場合は「PDF を開く」から保存したファイルを選んでください。位置が合わない場合は「抽出したテキストを読む」で画像と照合してください。
 4. ライブラリの「今日の復習」で最大 5 件のハイライトを見直せます。書き出す前に、プレビューに含まれる文章とメモを確認してください。
+
+PDF は 100 MiB、1,000 ページまで対応します。アクセス設定でサイトごとに手前の PDF の自動表示を有効にできます。タッチ対応のパソコンでは PDF の単語、タグの順にタップします。書き込みのある同じ PDF を開くと、前回のページとハイライトが復元されます。
 
 通常の書き出しは平文です。サイトは選択範囲やハイライトを検知できる場合があります。バックアップのパスワードは別に保管してください。リセットはできません。
 
