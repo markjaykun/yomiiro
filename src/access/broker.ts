@@ -10,22 +10,33 @@ import { setSingleKey, singleKey } from './preferences'
 import { hasFileAccess, localPdfUrl } from '../pdf/reopen'
 
 const root = chrome.runtime.getURL('').slice(0, -1)
-const pdfOpen = z.strictObject({op:z.literal('reopenLocalPdf'),tab:z.int().nonnegative(),url:z.string().max(65536)})
+const pdfOpen = z.strictObject({op:z.enum(['reopenLocalPdf','reopenWebPdf']),tab:z.int().nonnegative(),url:z.string().max(65536)})
 const pdfTake = z.strictObject({op:z.literal('takeLocalPdf'),id:z.uuid()})
-const pendingPdfs = new Map<string,{source:number,url:string,target:number}>()
+const pendingPdfs = new Map<string,{source:number,url:string,target:number,documentId?:string}>()
 
-function isLocalPdfSource(tab:chrome.tabs.Tab, url:string) {
+function isPdfSource(tab:chrome.tabs.Tab, url:string) {
   return !tab.incognito && tab.url === url && (!tab.pendingUrl || tab.pendingUrl === url)
 }
 
-async function reopenPdf({ tab, url }:z.infer<typeof pdfOpen>) {
-  if (!localPdfUrl(url) || !await hasFileAccess()) return false
+async function reopenPdf({ op, tab, url }:z.infer<typeof pdfOpen>) {
+  const web = op === 'reopenWebPdf'
+  let documentId:string | undefined
+  if (web) {
+    const host = pattern(url)
+    const state = await policy()
+    if (!host || host === files || state.paused || state.excluded.includes(host)) return false
+    const [frame] = await chrome.scripting.executeScript({
+      target:{tabId:tab},world:'ISOLATED',func:() => document.contentType === 'application/pdf',
+    })
+    if (!frame?.result || frame.frameId !== 0 || !frame.documentId) return false
+    documentId = frame.documentId
+  } else if (!localPdfUrl(url) || !await hasFileAccess()) return false
   const [active] = await chrome.tabs.query({active:true,currentWindow:true})
-  if (active?.id !== tab || !isLocalPdfSource(active,url)) return false
+  if (active?.id !== tab || !isPdfSource(active,url)) return false
   const id = crypto.randomUUID()
-  const reader = await chrome.tabs.create({url:root+'/pdf.html#local='+id,openerTabId:tab})
+  const reader = await chrome.tabs.create({url:root+'/pdf.html#'+(web ? 'web=' : 'local=')+id,openerTabId:tab})
   if (reader.id == null) return false
-  pendingPdfs.set(id,{source:tab,url,target:reader.id})
+  pendingPdfs.set(id,{source:tab,url,target:reader.id,documentId})
   setTimeout(() => pendingPdfs.delete(id),30000)
   return true
 }
@@ -34,9 +45,16 @@ async function takePdf(id:string, sender:chrome.runtime.MessageSender) {
   const ticket = pendingPdfs.get(id)
   if (!ticket || ticket.target !== sender.tab?.id) return false
   pendingPdfs.delete(id)
-  if (!await hasFileAccess()) return false
+  const web = !!ticket.documentId
+  if (web !== sender.url?.includes('#web=')) return false
+  if (!web && !await hasFileAccess()) return false
   const [source,target] = await Promise.all([chrome.tabs.get(ticket.source),chrome.tabs.get(ticket.target)])
-  if (target.url !== sender.url || target.pendingUrl || !isLocalPdfSource(source,ticket.url)) return false
+  if (target.url !== sender.url || target.pendingUrl || !isPdfSource(source,ticket.url)) return false
+  if (web) {
+    const state = await policy()
+    if (state.paused || state.excluded.includes(pattern(ticket.url)!)) return false
+    return {tab:ticket.source,documentId:ticket.documentId}
+  }
   return localPdfUrl(ticket.url) ?? false
 }
 
@@ -177,7 +195,7 @@ function queue(task: () => Promise<unknown>) {
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const pdf = pdfTake.safeParse(msg)
   if (pdf.success && sender.id === chrome.runtime.id && sender.origin === root &&
-      sender.url === root+'/pdf.html#local='+pdf.data.id && sender.tab && !sender.tab.incognito &&
+      (sender.url === root+'/pdf.html#local='+pdf.data.id || sender.url === root+'/pdf.html#web='+pdf.data.id) && sender.tab && !sender.tab.incognito &&
       sender.frameId === 0 && sender.documentLifecycle === 'active') {
     queue(() => takePdf(pdf.data.id,sender)).then(reply, () => reply(false))
     return true

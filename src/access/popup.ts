@@ -88,8 +88,10 @@ async function render(outcome?:string, refocus = false) {
     if (pdf) {
       const local = pdf.protocol === 'file:'
       const canReopen = tab?.id != null && !!localPdfUrl(url) && state.origins.includes(files)
-      description = t(canReopen ? 'reopenLocalPdf' : local ? 'reopenLocalPdfWithPicker' : 'reopenWebPdf')
+      const direct = tab?.id != null && host && !local && !excluded && !state.paused && await isWebPdf(tab.id)
+      description = t(direct ? 'directPdf' : canReopen ? 'reopenLocalPdf' : local ? 'reopenLocalPdfWithPicker' : 'reopenWebPdf')
       action('options',t('reopenPdf'),async () => {
+        if (direct && await chrome.runtime.sendMessage({op:'reopenWebPdf',tab:tab.id,url})) return true
         if (canReopen && await chrome.runtime.sendMessage({op:'reopenLocalPdf',tab:tab.id,url})) return true
         return open(local ? 'pdf.html' : 'pdf.html#downloaded-copy')
       },false)

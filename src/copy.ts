@@ -26,6 +26,15 @@ export const copy = {
     en:'Reopen this local PDF in Yomiiro to highlight it.',
     ja:'ハイライトするには、このローカル PDF を読み色で開き直してください。',
   },
+  directPdf: {
+    en:'Read this PDF locally. Yomiiro requests it again from this site without cookies.',
+    ja:'このサイトから Cookie なしで PDF を再取得し、端末内で開きます。',
+  },
+  webFailed: {
+    en:'Couldn’t retrieve this PDF. Choose or drop a saved copy instead.',
+    ja:'PDF を再取得できませんでした。保存済みのファイルを選択するかドロップしてください。',
+  },
+  originalPdf: { en:'Back to original PDF', ja:'元の PDF に戻る' },
   reopenWebPdf: {
     en:'Reopen this PDF in Yomiiro to highlight it. Use a downloaded copy.',
     ja:'ハイライトするには、ダウンロードした PDF を読み色で開き直してください。',
