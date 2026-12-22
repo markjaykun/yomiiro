@@ -47,6 +47,7 @@ export function toolbar(
     .actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
     button {cursor:pointer;min-width:36px;min-height:36px;padding:4px;border:1px solid var(--outline);
       border-radius:8px;background:var(--surface);color:inherit;font:inherit;font-weight:600;overflow-wrap:anywhere}
+    @media (any-pointer:coarse) { button {min-width:44px;min-height:44px;touch-action:manipulation} }
     button:hover {background:var(--soft)}
     button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;position:relative;z-index:1}
     .swatch {border-bottom:4px solid var(--color)}
@@ -300,6 +301,17 @@ export function toolbar(
   }
   addEventListener('scroll',position,captureListener)
   addEventListener('resize',position,listener)
+  // Native touch handles adjust the selection after pointerup or pointercancel.
+  // Only offer the palette here. A change of selection must never save by itself.
+  let touching = false
+  if (options.mount) {
+    mount.addEventListener('pointerdown',e => {
+      if (e.isTrusted && e.target !== host) touching = e.pointerType === 'touch' || e.pointerType === 'pen'
+    },captureListener)
+    document.addEventListener('selectionchange',() => {
+      if (touching && !busy && !getSelection()?.isCollapsed) offer(false)
+    },listener)
+  }
   document.addEventListener('selectionchange',() => {
     if (!candidate || busy) return
     const selection = getSelection()

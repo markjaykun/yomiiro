@@ -32,7 +32,7 @@ nav { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 639px) { #zoom { flex-basis: 100%; } }
 @media (max-width: 360px) {
   nav { flex-wrap: wrap; gap: 4px; }
-  #page-number { width: 40px; }
+  #page-number { width: 52px; }
 }
 #viewer-controls button[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); font-weight: 700; }
 #zoom button[aria-disabled="true"] { opacity: .55; cursor: default; }
@@ -50,7 +50,7 @@ canvas { display: block; width: 100%; height: auto; background: white; }
 #text, #highlight-paint { position: absolute; inset: 0; overflow: clip; }
 #highlight-paint { pointer-events: none; }
 #highlight-paint > div { position: absolute; opacity: .45; mix-blend-mode: multiply; }
-#text { user-select: text; }
+#text, #extracted-text { -webkit-user-select: text; user-select: text; }
 #text > span {
   position: absolute; white-space: pre; line-height: 1; color: transparent;
   transform-origin: 0 0; cursor: text; forced-color-adjust: none;
@@ -86,4 +86,10 @@ canvas { display: block; width: 100%; height: auto; background: white; }
     background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none;
   }
   #zoom button[aria-disabled="true"] { color: GrayText; opacity: 1; }
+}
+
+@media (any-pointer: coarse) {
+  #viewer-controls button, #page-number, #drop-hint button { min-width: 44px; min-height: 44px; }
+  #page-number { font-size: 16px; width: 60px; }
+  #passage-rail > summary { min-height: 44px; }
 }

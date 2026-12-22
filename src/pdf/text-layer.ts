@@ -104,6 +104,28 @@ export function textLayer(
     return span
   }
 
+  // A short tap selects a word. Keep native long-press selection and scrolling.
+  for (const surface of [overlay,fallback]) {
+    surface.addEventListener('click',event => {
+      if (!event.isTrusted || !(event instanceof PointerEvent) ||
+          !['touch','pen'].includes(event.pointerType) || !getSelection()?.isCollapsed) return
+      const point = document.caretPositionFromPoint?.(event.clientX,event.clientY)
+      const node = point?.offsetNode
+      if (!point || !(node instanceof Text) || !surface.contains(node)) return
+      const words = new Intl.Segmenter(document.documentElement.lang,{granularity:'word'}).segment(node.data)
+      const word = words.containing(point.offset) ?? words.containing(point.offset-1)
+      if (!word?.isWordLike) return
+      const range = new Range()
+      range.setStart(node,word.index)
+      range.setEnd(node,word.index+word.segment.length)
+      const box = range.getBoundingClientRect()
+      if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom || !select(range)) return
+      getSelection()?.removeAllRanges()
+      getSelection()?.addRange(range)
+    },{signal})
+  }
+
   let marks:Paint[] = []
   const sheet = new CSSStyleSheet()
   if (!layout) document.adoptedStyleSheets = [...document.adoptedStyleSheets,sheet]
