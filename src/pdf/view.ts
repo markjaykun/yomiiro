@@ -1,3 +1,5 @@
+import { position as rememberPage } from './position'
+import { webFile } from './web'
 import { t, uiLocale } from '../copy'
 import { annotate, type PdfAnnotation } from './annotate'
 import { PdfPageLimitError, renderPage } from './page'
@@ -171,7 +173,8 @@ async function open(file:File, number:number, flip = false) {
   updateControls()
   report(t(file.size > largeBytes ? 'readingLargePdf' : 'readingPdfLocally'))
   try {
-    const page = await renderPage(file,number,signal)
+    const page = await renderPage(file,number,signal,!flip)
+    number = page.number
     if (signal.aborted) page.bitmap.close()
     signal.throwIfAborted()
     active.abort()
@@ -202,6 +205,7 @@ async function open(file:File, number:number, flip = false) {
       const result = await annotate(layer,pageWell,page.identity,number,signal,report,() => !pending)
       signal.throwIfAborted()
       annotation = result
+      if (flip) await rememberPage(page.identity,number)
     } catch {
       message = t('couldntLoadSavedHighlightsFor')
     }
@@ -233,18 +237,37 @@ function rejectOversize() {
 
 function choose(file:File) {
   reopening?.abort()
+  document.querySelector('#drop-hint button')?.remove()
   if (file.size > maxBytes) return rejectOversize()
   void open(file,1)
 }
 
-async function reopen(id:string) {
+async function reopen(id:string, web = false) {
   const request = new AbortController()
   reopening = request
-  const signal = AbortSignal.any([request.signal,AbortSignal.timeout(10000)])
+  const signal = AbortSignal.any([request.signal,AbortSignal.timeout(web ? 60000 : 10000)])
   controls.hidden = false
   report(t('readingPdfLocally'))
   try {
     const value:unknown = await chrome.runtime.sendMessage({op:'takeLocalPdf',id})
+    if (web) {
+      if (!value || typeof value !== 'object' || !('tab' in value) || typeof value.tab !== 'number' ||
+          !('documentId' in value) || typeof value.documentId !== 'string') throw Error()
+      const file = await webFile(value.tab,value.documentId,signal)
+      signal.throwIfAborted()
+      const back = document.createElement('button')
+      back.textContent = t('originalPdf')
+      const {tab:tabId,documentId} = value
+      back.onclick = async () => {
+        try {
+          await chrome.scripting.executeScript({target:{tabId,documentIds:[documentId]},func:()=>true})
+          await chrome.tabs.update(tabId,{active:true})
+        } catch { back.remove() }
+      }
+      document.getElementById('drop-hint')!.replaceChildren(back)
+      await open(file,1)
+      return
+    }
     const url = typeof value === 'string' && localPdfUrl(value)
     if (!url || !await hasFileAccess()) throw Error()
     const response = await fetch(url,{signal,redirect:'error',credentials:'omit'})
@@ -271,7 +294,7 @@ async function reopen(id:string) {
     if (!request.signal.aborted) {
       clear()
       input.focus()
-      report(t('couldntReopenPdf'))
+      report(t(web ? 'webFailed' : 'couldntReopenPdf'))
     }
   } finally {
     reopening = undefined
@@ -326,5 +349,5 @@ addEventListener('pagehide',() => {
   clear()
 })
 clear()
-const localTicket = /^#local=([a-f0-9-]{36})$/.exec(location.hash)?.[1]
-if (localTicket) void reopen(localTicket)
+const ticket = /^#(local|web)=([a-f0-9-]{36})$/.exec(location.hash)
+if (ticket?.[2]) void reopen(ticket[2],ticket[1] === 'web')

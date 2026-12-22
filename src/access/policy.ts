@@ -28,8 +28,13 @@ const legacySite = z.string().max(512).refine(value => {
   const url = URL.parse(value)
   return url?.protocol === 'https:' && !url.hostname.includes('*') && value === 'https://' + url.hostname + '/*'
 }).transform(value => pattern('https://' + URL.parse(value)!.hostname.replace(/\.+$/, '') + '/') ?? 'drop:')
+const origin = z.string().max(512).refine(value => {
+  const url = URL.parse(value)
+  return url?.protocol === 'https:' && url.origin === value && !!pattern(value)
+})
 export const policySchema = z.strictObject({
   paused: z.boolean(),
+  autoPdf:z.array(origin).max(1000).optional(),
   // Old profiles can contain HTTP exclusions. Drop them on read without
   // weakening validation for commands or the remaining HTTPS entries.
   excluded: z.array(z.union([site,legacySite,z.string().max(512).refine(value => {
@@ -64,6 +69,7 @@ export function allowed(policy: Policy, url: string, grants: string[]) {
 
 const empty = (name: 'status' | 'temporary' | 'reset' | 'revokeGrants' | 'singleKey') => z.strictObject({ op: z.literal(name) })
 export const commands = z.union([
+  z.strictObject({op:z.literal('autoPdf'),origin,value:z.boolean()}),
   empty('status'), empty('temporary'), empty('reset'), empty('revokeGrants'),
   empty('singleKey'), z.strictObject({ op: z.literal('setSingleKey'), value: z.boolean() }),
   z.strictObject({ op: z.literal('pause'), value: z.boolean() }),

@@ -1,3 +1,5 @@
+import { digest } from '../reading/anchors'
+import { position } from './position'
 import { maxBytes, maxPages, maxPixels, maxText } from './limits'
 import { pdfDimension, validLayout, type PdfLayout } from './layout'
 
@@ -7,19 +9,20 @@ export class PdfPageLimitError extends Error {}
 // per reader so rapid replacements cannot start multiple full-size reads.
 let idle = Promise.resolve()
 
-export function renderPage(file:File, number:number, signal:AbortSignal) {
-  const result = idle.then(() => render(file,number,signal))
+export function renderPage(file:File, number:number, signal:AbortSignal, resume = false) {
+  const result = idle.then(() => render(file,number,signal,resume))
   idle = result.then(() => {},() => {})
   return result
 }
 
-async function render(file:File, number:number, signal:AbortSignal) {
+async function render(file:File, number:number, signal:AbortSignal, resume = false) {
   signal.throwIfAborted()
   if (!file.size || file.size > maxBytes) throw Error()
   const bytes = new Uint8Array(await file.arrayBuffer())
   signal.throwIfAborted()
   const hash = await crypto.subtle.digest('SHA-256',bytes)
-  const identity = Array.from(new Uint8Array(hash),b => b.toString(16).padStart(2,'0')).join('')
+  const identity = await digest('pdf:'+Array.from(new Uint8Array(hash),b => b.toString(16).padStart(2,'0')).join(''))
+  if (resume) number = await position(identity)
   signal.throwIfAborted()
   const frame = document.createElement('iframe')
   frame.className = 'pdf-sandbox'
@@ -30,7 +33,7 @@ async function render(file:File, number:number, signal:AbortSignal) {
   const {port1,port2} = new MessageChannel()
   const deadline = AbortSignal.any([signal,AbortSignal.timeout(10000)])
   try {
-    return await new Promise<{identity:string,pages:number,text:string,bitmap:ImageBitmap,layout:PdfLayout | null}>((resolve,reject) => {
+    return await new Promise<{identity:string,number:number,pages:number,text:string,bitmap:ImageBitmap,layout:PdfLayout | null}>((resolve,reject) => {
       if (deadline.aborted) return reject(Error())
       deadline.onabort = () => reject(Error())
       port1.onmessageerror = () => reject(Error())
@@ -47,7 +50,7 @@ async function render(file:File, number:number, signal:AbortSignal) {
           bitmap.close()
           return reject(Error())
         }
-        resolve({identity,pages,text,bitmap,layout})
+        resolve({identity,number,pages,text,bitmap,layout})
       }
       frame.onload = () => frame.contentWindow?.postMessage({bytes,number},'*',[port2,bytes.buffer])
       document.body.append(frame)

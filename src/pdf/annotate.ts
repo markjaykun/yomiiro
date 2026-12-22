@@ -3,7 +3,8 @@ import { singleKey } from '../access/preferences'
 import { notice } from '../access/reading'
 import { cards, cardState } from '../panel/cards'
 import { button } from '../panel/ui'
-import { candidates, digest, pinSelection } from '../reading/anchors'
+import { position } from './position'
+import { candidates, pinSelection } from '../reading/anchors'
 import { forget, session, updates, type Frame } from '../reading/session'
 import type { Action } from '../reading/protocol'
 import { toolbar } from '../reading/toolbar'
@@ -14,7 +15,7 @@ export type PdfAnnotation = {
 }
 
 export async function annotate(
-  layer:ReturnType<typeof textLayer>, mount:HTMLElement, hash:string, page:number, signal:AbortSignal,
+  layer:ReturnType<typeof textLayer>, mount:HTMLElement, identity:string, page:number, signal:AbortSignal,
   report:(s:string)=>void, enabled:()=>boolean,
 ): Promise<PdfAnnotation> {
   const capture = document.getElementById('capture')!
@@ -45,7 +46,7 @@ export async function annotate(
     forget()
   }
   const frame:Frame = {
-    identity:await digest('pdf:'+hash),page,binding,documentBinding:binding,kind:'pdf',url:location.href,
+    identity,page,binding,documentBinding:binding,kind:'pdf',url:location.href,
     check:async () => {
       signal.throwIfAborted()
       if (busy && !enabled()) throw Error()
@@ -98,6 +99,7 @@ export async function annotate(
         if (!confirm(t('replacePassagesAndMoveTheir')) || signature !== JSON.stringify(layer.select())) return false
         if (await saving.run({...action,confirmation:result.confirmation}) !== true) return false
       } else if (result !== true) throw Error()
+      await position(identity,page)
       let target:string | undefined
       if (action.op === 'note' || (action.op === 'delete' && state.note?.key === action.id)) {
         target = 'note-' + state.note?.key

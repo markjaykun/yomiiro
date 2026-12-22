@@ -37,7 +37,7 @@ export async function selectPdfLine(page, line) {
   assert.fail(`No PDF runs match: ${line}`)
 }
 
-export async function pdfButton(page, context, label) {
+export async function pdfButton(page, context, label, touch = false) {
   const cdp = await context.newCDPSession(page)
   try {
     const {root} = await cdp.send('DOM.getDocument',{depth:-1,pierce:true})
@@ -47,6 +47,10 @@ export async function pdfButton(page, context, label) {
       node.children?.some(child => child.nodeName === '#text' && child.nodeValue === label))
     assert.ok(target,label)
     const {model:{content:q}} = await cdp.send('DOM.getBoxModel',{nodeId:target.nodeId})
-    await page.mouse.click((q[0]+q[4])/2,(q[1]+q[5])/2)
+    const x = (q[0]+q[4])/2, y = (q[1]+q[5])/2
+    if (touch) {
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+    } else await page.mouse.click(x,y)
   } finally { await cdp.detach() }
 }

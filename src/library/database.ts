@@ -82,7 +82,16 @@ export async function replace(expected: string, input: Row[], operation: string 
       try {
         store.clear()
         for (const row of rows) store.add(row)
-        if (resetDevice) tx.objectStore('device').clear()
+        const device = tx.objectStore('device')
+        if (resetDevice) device.clear()
+        else {
+          const keep = new Set(rows.filter(row => row.type === 'document' && row.kind === 'pdf')
+            .map(row => 'pdf.page.'+row.id))
+          const keys = device.getAllKeys(IDBKeyRange.bound('pdf.page.','pdf.page.\uffff'))
+          keys.onsuccess = () => {
+            for (const key of keys.result) if (!keep.has(String(key))) device.delete(key)
+          }
+        }
         meta.put(operation, 'revision')
         finish(operation)
       } catch { tx.abort() }

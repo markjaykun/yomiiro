@@ -148,6 +148,10 @@ await exercise(async ({page,root,context}) => {
     }
   }
   await load(file,'renamed.pdf')
+  assert.equal(await page.locator('#page-number').inputValue(),'2')
+  await page.locator('#previous-page').click()
+  await page.locator('#highlight-paint > div').waitFor()
+  console.log('PASS renamed annotated PDF resumes on its saved page')
   assert.equal(await page.locator('article .passage-note').first().textContent(),'Question?')
   assert.equal(await page.locator('#highlight-paint > div').count(),1)
   await page.locator('nav button').last().click()

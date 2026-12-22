@@ -23,7 +23,7 @@ const suites = safety ? ['database', 'access', 'recovery'] : ['browser']
 if (reading) {
   suites.push('surface','inline','reading','repeated','tags','pointer')
   if (review) suites.push('snapshot','library','manage','disclosure','journey')
-  if (coverage) suites.push('local-html','embedded','pdf-sandbox','pdf-view','pdf-reading','cross-source','manual-note')
+  if (coverage) suites.push('local-html','embedded','pdf-sandbox','web-pdf','pdf-touch','pdf-view','pdf-reading','cross-source','manual-note')
   if (preview) suites.push('private-preview','restart')
   const hash = createHash('sha256')
   const root = 'build/safety'

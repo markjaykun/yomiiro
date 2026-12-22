@@ -26,6 +26,25 @@ export const copy = {
     en:'Reopen this local PDF in Yomiiro to highlight it.',
     ja:'ハイライトするには、このローカル PDF を読み色で開き直してください。',
   },
+  enableAutoPdf: {
+    en:'Automatically open PDFs from {site}', ja:'{site} の PDF を自動で開く',
+  },
+  disableAutoPdf: {
+    en:'Stop opening PDFs from {site} automatically', ja:'{site} の PDF の自動表示を停止',
+  },
+  autoPdfHelp: {
+    en:'Grants site access on all ports. Each new foreground PDF on this origin is requested again without cookies.',
+    ja:'このサイトの全ポートへのアクセスを許可します。このオリジンで手前に開いた PDF を Cookie なしで再取得します。',
+  },
+  directPdf: {
+    en:'Read this PDF locally. Yomiiro requests it again from this site without cookies.',
+    ja:'このサイトから Cookie なしで PDF を再取得し、端末内で開きます。',
+  },
+  webFailed: {
+    en:'Couldn’t retrieve this PDF. Choose or drop a saved copy instead.',
+    ja:'PDF を再取得できませんでした。保存済みのファイルを選択するかドロップしてください。',
+  },
+  originalPdf: { en:'Back to original PDF', ja:'元の PDF に戻る' },
   reopenWebPdf: {
     en:'Reopen this PDF in Yomiiro to highlight it. Use a downloaded copy.',
     ja:'ハイライトするには、ダウンロードした PDF を読み色で開き直してください。',
@@ -414,8 +433,8 @@ export const copy = {
     ja:'ローカル PDF を開き直せませんでした。保存済みのファイルを選択するかドロップしてください。',
   },
   chooseSavedPdf: {
-    en:'Choose a saved PDF up to 100 MiB and 300 pages. Check extracted text against the image.',
-    ja:'保存済みの PDF を選択してください（100 MiB、300 ページまで）。抽出した文章を画像と照合してください。',
+    en:'Choose a saved PDF up to 100 MiB and 1000 pages. Check extracted text against the image.',
+    ja:'保存済みの PDF を選択してください（100 MiB、1000 ページまで）。抽出した文章を画像と照合してください。',
   },
   pdfPageText: { en:'Page text', ja:'ページのテキスト' },
   pdfAlignmentFailed: { en:'Text couldn’t be aligned to this page.', ja:'テキストをページに重ねられませんでした。' },
@@ -447,8 +466,8 @@ export const copy = {
     ja:'大きな PDF を端末内で読み込んでいます。各ページの表示に時間がかかる場合があります。',
   },
   pdfTooManyPages: {
-    en:'This PDF exceeds the 300-page limit.',
-    ja:'この PDF は上限の 300 ページを超えています。',
+    en:'This PDF exceeds the 1000-page limit.',
+    ja:'この PDF は上限の 1000 ページを超えています。',
   },
   couldntOpenThisPdfCheck: {
     en:'Couldn’t open this PDF. Check file size, page count or encryption.',
