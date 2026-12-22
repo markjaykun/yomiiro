@@ -7,7 +7,7 @@ This policy covers the Yomiiro Chrome extension. The feasibility lab and develop
 Yomiiro stores your library in the extension's local IndexedDB. It requires no account or server and does not use browser sync for reading data. The extension has no analytics, tracking, remote AI calls or automatic uploads. Sites you visit, Chrome itself and other software on your device can make their own requests.
 
 - On a permitted page, the reader examines visible text to locate existing marks. Selecting a tag saves your quote, position and up to 64 Unicode code points of context on each side. For repeated text, a local digest of matching positions can distinguish identical passages. It stores no additional words. Continuous mode can save further selections until you exit. A site can observe your selection and visible marks.
-- A document key is derived from the page address, conversation route, local HTML path and visible text or PDF contents. A digest can still identify known material. File paths and PDF files are excluded from the library. Text you select or type can contain identifying information.
+- A document key is derived from the page address, conversation route, local HTML path and visible text or PDF contents. A digest can still identify known material. File paths and PDF files are excluded from the library. The last page of a saved PDF document stays in this profile and is removed when you delete the document. Text you select or type can contain identifying information.
 - Your notes, tags, review status, collections and study settings stay in the profile. Saving a title and link or a visible-text snapshot takes a separate action. Paths can be sensitive even after credentials, queries and fragments are removed. A snapshot can include unrelated visible text.
 
 ## Control access
@@ -42,7 +42,7 @@ Delete a passage or document, or use **Erase local data and settings** to clear 
 
 ### 権限と共有
 
-インストール時にサイトの許可は不要です。ツールバーの操作時に現在のタブ（ウェブページが PDF かどうかのローカル判定を含む）を確認するための `activeTab`、許可したページで読むための `scripting`、読書パネル用の `sidePanel` を使います。HTTPS の許可は対象ホストの全ポートに適用されます。全 HTTPS サイトの許可は別に選びます。埋め込みには両方のサイトの許可が必要です。ローカル HTML にはファイルの許可と Chrome 側の設定が必要です。保存済み PDF はファイルアクセスの許可なしで選択またはドロップできます。ローカル PDF のタブから「読み色で開き直す」で直接読み込むには、ファイルへのアクセス許可と Chrome の設定の両方が必要です。タブ間の受け渡しは一度限りです。HTTPS の PDF を「読み色で開き直す」と、元のサイトから同じ文書を再取得します。サイトにはクエリを含むリクエストが届きます。認証情報と参照元は送信せず、リダイレクトは拒否します。失敗した場合は保存済みのファイルを選択してください。ファイルパスは保存せず、PDF はアップロードしません。シークレットモードでは動作しません。PDF の自動表示は初期状態でオフです。有効にするとサイトへのアクセスを許可し、指定した HTTPS オリジンで手前に開いた PDF を再取得します。設定はプロファイルに保存され、アクセス設定で解除できます。
+インストール時にサイトの許可は不要です。ツールバーの操作時に現在のタブ（ウェブページが PDF かどうかのローカル判定を含む）を確認するための `activeTab`、許可したページで読むための `scripting`、読書パネル用の `sidePanel` を使います。HTTPS の許可は対象ホストの全ポートに適用されます。全 HTTPS サイトの許可は別に選びます。埋め込みには両方のサイトの許可が必要です。ローカル HTML にはファイルの許可と Chrome 側の設定が必要です。保存済み PDF はファイルアクセスの許可なしで選択またはドロップできます。ローカル PDF のタブから「読み色で開き直す」で直接読み込むには、ファイルへのアクセス許可と Chrome の設定の両方が必要です。タブ間の受け渡しは一度限りです。HTTPS の PDF を「読み色で開き直す」と、元のサイトから同じ文書を再取得します。サイトにはクエリを含むリクエストが届きます。認証情報と参照元は送信せず、リダイレクトは拒否します。失敗した場合は保存済みのファイルを選択してください。ファイルパスは保存せず、PDF はアップロードしません。ライブラリに登録された PDF の最終ページはプロファイル内に記録し、文書の削除時に消去します。シークレットモードでは動作しません。PDF の自動表示は初期状態でオフです。有効にするとサイトへのアクセスを許可し、指定した HTTPS オリジンで手前に開いた PDF を再取得します。設定はプロファイルに保存され、アクセス設定で解除できます。
 
 ツールバーから一時停止、サイトの除外、許可の取り消しができます。保存済みの記録は残ります。
 

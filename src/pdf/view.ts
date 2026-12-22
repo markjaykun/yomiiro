@@ -1,3 +1,4 @@
+import { position as rememberPage } from './position'
 import { webFile } from './web'
 import { t, uiLocale } from '../copy'
 import { annotate, type PdfAnnotation } from './annotate'
@@ -172,7 +173,8 @@ async function open(file:File, number:number, flip = false) {
   updateControls()
   report(t(file.size > largeBytes ? 'readingLargePdf' : 'readingPdfLocally'))
   try {
-    const page = await renderPage(file,number,signal)
+    const page = await renderPage(file,number,signal,!flip)
+    number = page.number
     if (signal.aborted) page.bitmap.close()
     signal.throwIfAborted()
     active.abort()
@@ -203,6 +205,7 @@ async function open(file:File, number:number, flip = false) {
       const result = await annotate(layer,pageWell,page.identity,number,signal,report,() => !pending)
       signal.throwIfAborted()
       annotation = result
+      if (flip) await rememberPage(page.identity,number)
     } catch {
       message = t('couldntLoadSavedHighlightsFor')
     }
