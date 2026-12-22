@@ -71,6 +71,20 @@ await exercise(async ({ page, context, root, sink }) => {
   assert.equal(await site.evaluate(() => getSelection().toString()),'tenant')
   assert.equal(await host.count(),1)
   assert.equal(await site.evaluate(() => CSS.highlights.size),2)
+  await site.keyboard.press('Escape')
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5})
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:first.x+8,y:first.y+8}]})
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  // Simulate a native selection handle update after touchend.
+  await site.evaluate(() => {
+    const text = document.querySelector('b').firstChild
+    getSelection().setBaseAndExtent(text,7,text,text.length)
+  })
+  await host.waitFor()
+  assert.equal((await persisted()).length,2)
+  await site.keyboard.press('Escape')
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false})
+  console.log('PASS delayed touch selection offers the toolbar without saving')
   quirks = true
   await site.reload()
   const viewportQuirks = await site.evaluate(() => ({

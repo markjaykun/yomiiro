@@ -303,15 +303,14 @@ export function toolbar(
   addEventListener('resize',position,listener)
   // Native touch handles adjust the selection after pointerup or pointercancel.
   // Only offer the palette here. A change of selection must never save by itself.
-  let touching = false
-  if (options.mount) {
-    mount.addEventListener('pointerdown',e => {
-      if (e.isTrusted && e.target !== host) touching = e.pointerType === 'touch' || e.pointerType === 'pen'
-    },captureListener)
-    document.addEventListener('selectionchange',() => {
-      if (touching && !busy && !getSelection()?.isCollapsed) offer(false)
-    },listener)
-  }
+  let touchUntil = 0
+  mount.addEventListener('pointerdown',e => {
+    if (e.isTrusted && e.target !== host)
+      touchUntil = e.pointerType === 'touch' || e.pointerType === 'pen' ? performance.now()+3000 : 0
+  },captureListener)
+  document.addEventListener('selectionchange',() => {
+    if (performance.now() < touchUntil && !busy && !getSelection()?.isCollapsed) offer(false)
+  },listener)
   document.addEventListener('selectionchange',() => {
     if (!candidate || busy) return
     const selection = getSelection()
