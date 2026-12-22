@@ -26,6 +26,16 @@ export const copy = {
     en:'Reopen this local PDF in Yomiiro to highlight it.',
     ja:'ハイライトするには、このローカル PDF を読み色で開き直してください。',
   },
+  enableAutoPdf: {
+    en:'Automatically open PDFs from {site}', ja:'{site} の PDF を自動で開く',
+  },
+  disableAutoPdf: {
+    en:'Stop opening PDFs from {site} automatically', ja:'{site} の PDF の自動表示を停止',
+  },
+  autoPdfHelp: {
+    en:'Grants site access on all ports. Each new foreground PDF on this origin is requested again without cookies.',
+    ja:'このサイトの全ポートへのアクセスを許可します。このオリジンで手前に開いた PDF を Cookie なしで再取得します。',
+  },
   directPdf: {
     en:'Read this PDF locally. Yomiiro requests it again from this site without cookies.',
     ja:'このサイトから Cookie なしで PDF を再取得し、端末内で開きます。',

@@ -12,19 +12,21 @@ import { hasFileAccess, localPdfUrl } from '../pdf/reopen'
 const root = chrome.runtime.getURL('').slice(0, -1)
 const pdfOpen = z.strictObject({op:z.enum(['reopenLocalPdf','reopenWebPdf']),tab:z.int().nonnegative(),url:z.string().max(65536)})
 const pdfTake = z.strictObject({op:z.literal('takeLocalPdf'),id:z.uuid()})
-const pendingPdfs = new Map<string,{source:number,url:string,target:number,documentId?:string}>()
+const pendingPdfs = new Map<string,{source:number,url:string,target:number,documentId?:string,automatic:boolean}>()
 
 function isPdfSource(tab:chrome.tabs.Tab, url:string) {
   return !tab.incognito && tab.url === url && (!tab.pendingUrl || tab.pendingUrl === url)
 }
 
-async function reopenPdf({ op, tab, url }:z.infer<typeof pdfOpen>) {
+async function reopenPdf({ op, tab, url }:z.infer<typeof pdfOpen>, automatic = false) {
   const web = op === 'reopenWebPdf'
   let documentId:string | undefined
   if (web) {
     const host = pattern(url)
     const state = await policy()
     if (!host || host === files || state.paused || state.excluded.includes(host)) return false
+    if (automatic && (!state.autoPdf?.includes(new URL(url).origin) ||
+        !allowed(state,url,await granted()))) return false
     const [frame] = await chrome.scripting.executeScript({
       target:{tabId:tab},world:'ISOLATED',func:() => document.contentType === 'application/pdf',
     })
@@ -36,7 +38,7 @@ async function reopenPdf({ op, tab, url }:z.infer<typeof pdfOpen>) {
   const id = crypto.randomUUID()
   const reader = await chrome.tabs.create({url:root+'/pdf.html#'+(web ? 'web=' : 'local=')+id,openerTabId:tab})
   if (reader.id == null) return false
-  pendingPdfs.set(id,{source:tab,url,target:reader.id,documentId})
+  pendingPdfs.set(id,{source:tab,url,target:reader.id,documentId,automatic})
   setTimeout(() => pendingPdfs.delete(id),30000)
   return true
 }
@@ -53,6 +55,8 @@ async function takePdf(id:string, sender:chrome.runtime.MessageSender) {
   if (web) {
     const state = await policy()
     if (state.paused || state.excluded.includes(pattern(ticket.url)!)) return false
+    if (ticket.automatic && (!state.autoPdf?.includes(new URL(ticket.url).origin) ||
+        !allowed(state,ticket.url,await granted()))) return false
     return {tab:ticket.source,documentId:ticket.documentId}
   }
   return localPdfUrl(ticket.url) ?? false
@@ -128,12 +132,24 @@ async function control(command: Command) {
   const state = await policy()
   switch (command.op) {
     case 'status': return { ...state, origins: await granted() }
+    case 'autoPdf': {
+      const sites = new Set(state.autoPdf)
+      if (command.value) {
+        const [tab] = await chrome.tabs.query({active:true,currentWindow:true})
+        if (!tab?.url || tab.incognito || tab.pendingUrl || new URL(tab.url).origin !== command.origin ||
+            !allowed(state,tab.url,await granted())) return false
+        sites.add(command.origin)
+      } else sites.delete(command.origin)
+      await save({...state,autoPdf:[...sites]})
+      return true
+    }
     case 'pause': await save({ ...state, paused: command.value }); break
     case 'exclude': {
       const hosts = new Set(state.excluded)
       if (command.value) hosts.add(command.host)
       else hosts.delete(command.host)
-      await save({ ...state, excluded: [...hosts] })
+      await save({ ...state, excluded: [...hosts],
+        autoPdf:state.autoPdf?.filter(origin => !hosts.has(pattern(origin)!)) })
       break
     }
     case 'revoke':
@@ -144,7 +160,7 @@ async function control(command: Command) {
       const { origins = [] } = await chrome.permissions.getAll()
       if (origins.length) await chrome.permissions.remove({ origins })
       if ((await chrome.permissions.getAll()).origins?.length) return false
-      if (command.op === 'reset') await save(defaults)
+      await save(command.op === 'reset' ? defaults : {...state,autoPdf:[]})
       break
     }
     case 'temporary': {
@@ -242,7 +258,14 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true
 })
 function refresh() { invalidate(); void queue(async () => { await reconcile(); await syncTabs() }).catch(() => {}) }
-chrome.permissions.onRemoved.addListener(refresh)
+chrome.permissions.onRemoved.addListener(({origins}) => {
+  if (origins?.length) void queue(async () => {
+    const state = await policy()
+    if (state.autoPdf?.length) await save({...state,autoPdf:state.autoPdf.filter(origin =>
+      !origins.includes(pattern(origin)!) && !origins.includes('https://*/*'))})
+  }).catch(() => {})
+  refresh()
+})
 chrome.permissions.onAdded.addListener(refresh)
 chrome.runtime.onStartup.addListener(refresh)
 chrome.runtime.onInstalled.addListener(refresh)
@@ -252,7 +275,14 @@ chrome.tabs.onActivated.addListener(() => {
   void queue(syncTabs).catch(() => {})
 })
 updates.onmessage = () => { missing.clear(); refresh() }
-chrome.tabs.onUpdated.addListener((id, delta) => {
+chrome.tabs.onUpdated.addListener((id, delta, tab) => {
+  if (delta.status === 'complete' && tab.active && !tab.incognito && tab.url?.startsWith('https://')) {
+    const url = tab.url
+    void queue(async () => {
+      if (!(await chrome.windows.get(tab.windowId)).focused) return
+      return reopenPdf({op:'reopenWebPdf',tab:id,url},true)
+    }).catch(() => {})
+  }
   if (delta.url || delta.status === 'loading') {
     void chrome.tabs.sendMessage(id,{op:'clearChild'}).catch(() => {})
     sessions.clear(id)

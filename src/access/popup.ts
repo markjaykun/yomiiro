@@ -65,8 +65,9 @@ async function render(outcome?:string, refocus = false) {
     const host = pattern(url)
     let [state, singleKey]: [Policy & { origins:string[] },boolean] =
       await Promise.all([send({ op:'status' }),send({ op:'singleKey' })])
-    if (!pdf && tab?.id != null && parsed && ['https:','http:'].includes(parsed.protocol) &&
-        !state.paused && !(host && state.excluded.includes(host)) && await isWebPdf(tab.id)) pdf = parsed
+    const direct = tab?.id != null && host && host !== files && !state.paused &&
+      !state.excluded.includes(host) && await isWebPdf(tab.id)
+    if (direct && parsed) pdf = parsed
     const current = await activeTab()
     if (version !== revision) return
     if (tab?.id !== current?.id || url !== (current?.url ?? '')) return render(outcome,refocus)
@@ -88,7 +89,6 @@ async function render(outcome?:string, refocus = false) {
     if (pdf) {
       const local = pdf.protocol === 'file:'
       const canReopen = tab?.id != null && !!localPdfUrl(url) && state.origins.includes(files)
-      const direct = tab?.id != null && host && !local && !excluded && !state.paused && await isWebPdf(tab.id)
       description = t(direct ? 'directPdf' : canReopen ? 'reopenLocalPdf' : local ? 'reopenLocalPdfWithPicker' : 'reopenWebPdf')
       action('options',t('reopenPdf'),async () => {
         if (direct && await chrome.runtime.sendMessage({op:'reopenWebPdf',tab:tab.id,url})) return true
@@ -142,6 +142,17 @@ async function render(outcome?:string, refocus = false) {
         el('advanced').append(note)
       }
     }
+    if (direct && host && parsed && !state.autoPdf?.includes(parsed.origin)) {
+      action('advanced',t('enableAutoPdf',{site:parsed.origin}),async () => {
+        if (!broad && !state.origins.includes(host) && !await request([host])) return false
+        return send({op:'autoPdf',origin:parsed.origin,value:true})
+      })
+      const help = document.createElement('small')
+      help.textContent = t('autoPdfHelp')
+      el('advanced').append(help)
+    }
+    for (const origin of state.autoPdf ?? [])
+      action('advanced',t('disableAutoPdf',{site:origin}),() => send({op:'autoPdf',origin,value:false}))
     action('advanced',state.paused ? resume : t('pauseEverywhere'),pause)
     action('advanced',broad ? t('revokeAllSitesAccess') :
       t('allowAllHttpsSites'),

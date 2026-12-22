@@ -16,6 +16,8 @@ The toolbar uses `activeTab` to inspect the current tab on request, including a 
 
 Choose or drop a saved PDF without granting broad file access. **Reopen in Yomiiro** can read a local PDF tab directly only with the file grant and Chrome’s file access switch. The reader uses a one-time handoff between tabs. For an HTTPS PDF, **Reopen in Yomiiro** requests the current document again from its original site. The site can observe this request, including any query in the address. The request omits credentials and referrer and rejects redirects. If blocked, choose a saved copy. Yomiiro does not save local file paths or upload PDFs.
 
+Automatic PDF opening is off by default. Enabling it grants site access and repeats that request for foreground PDFs on the selected HTTPS origin. The setting stays in this profile. Turn it off in Access settings or revoke site access.
+
 Pause, exclude a site or revoke grants from the toolbar. These controls affect page access. They leave saved records intact.
 
 ## What can leave your device
@@ -40,7 +42,7 @@ Delete a passage or document, or use **Erase local data and settings** to clear 
 
 ### 権限と共有
 
-インストール時にサイトの許可は不要です。ツールバーの操作時に現在のタブ（ウェブページが PDF かどうかのローカル判定を含む）を確認するための `activeTab`、許可したページで読むための `scripting`、読書パネル用の `sidePanel` を使います。HTTPS の許可は対象ホストの全ポートに適用されます。全 HTTPS サイトの許可は別に選びます。埋め込みには両方のサイトの許可が必要です。ローカル HTML にはファイルの許可と Chrome 側の設定が必要です。保存済み PDF はファイルアクセスの許可なしで選択またはドロップできます。ローカル PDF のタブから「読み色で開き直す」で直接読み込むには、ファイルへのアクセス許可と Chrome の設定の両方が必要です。タブ間の受け渡しは一度限りです。HTTPS の PDF を「読み色で開き直す」と、元のサイトから同じ文書を再取得します。サイトにはクエリを含むリクエストが届きます。認証情報と参照元は送信せず、リダイレクトは拒否します。失敗した場合は保存済みのファイルを選択してください。ファイルパスは保存せず、PDF はアップロードしません。シークレットモードでは動作しません。
+インストール時にサイトの許可は不要です。ツールバーの操作時に現在のタブ（ウェブページが PDF かどうかのローカル判定を含む）を確認するための `activeTab`、許可したページで読むための `scripting`、読書パネル用の `sidePanel` を使います。HTTPS の許可は対象ホストの全ポートに適用されます。全 HTTPS サイトの許可は別に選びます。埋め込みには両方のサイトの許可が必要です。ローカル HTML にはファイルの許可と Chrome 側の設定が必要です。保存済み PDF はファイルアクセスの許可なしで選択またはドロップできます。ローカル PDF のタブから「読み色で開き直す」で直接読み込むには、ファイルへのアクセス許可と Chrome の設定の両方が必要です。タブ間の受け渡しは一度限りです。HTTPS の PDF を「読み色で開き直す」と、元のサイトから同じ文書を再取得します。サイトにはクエリを含むリクエストが届きます。認証情報と参照元は送信せず、リダイレクトは拒否します。失敗した場合は保存済みのファイルを選択してください。ファイルパスは保存せず、PDF はアップロードしません。シークレットモードでは動作しません。PDF の自動表示は初期状態でオフです。有効にするとサイトへのアクセスを許可し、指定した HTTPS オリジンで手前に開いた PDF を再取得します。設定はプロファイルに保存され、アクセス設定で解除できます。
 
 ツールバーから一時停止、サイトの除外、許可の取り消しができます。保存済みの記録は残ります。
 
