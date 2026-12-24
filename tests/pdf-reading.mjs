@@ -114,6 +114,10 @@ await exercise(async ({page,root,context}) => {
       for (const percent of [100,125,150]) {
         if (percent > 100) await page.locator('#zoom-in').click()
         await page.waitForFunction(() => {
+          const canvas = document.querySelector('canvas')
+          return canvas.width === Math.ceil(canvas.getBoundingClientRect().width * devicePixelRatio)
+        })
+        await page.waitForFunction(() => {
           const node = document.querySelector('#text span').firstChild
           const range = new Range()
           range.selectNodeContents(node)

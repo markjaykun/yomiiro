@@ -5,6 +5,7 @@ import { annotate, type PdfAnnotation } from './annotate'
 import { PdfPageLimitError, renderPage } from './page'
 import { largeBytes, maxBytes } from './limits'
 import { hasFileAccess, localPdfUrl } from './reopen'
+import { rasterSize } from './raster'
 import { textLayer } from './text-layer'
 
 const input = document.getElementById('file') as HTMLInputElement
@@ -142,6 +143,7 @@ function clear() {
   pending?.abort()
   pending = undefined
   active.abort()
+  resolution = undefined
   annotation = undefined
   current = undefined
   controls.hidden = true
@@ -167,12 +169,67 @@ function targetWidth() {
   return pixels
 }
 
+type RenderedPage = Awaited<ReturnType<typeof renderPage>>
+
+function draw(page:RenderedPage) {
+  canvas.style.aspectRatio = page.width + ' / ' + page.height
+  canvas.width = page.bitmap.width
+  canvas.height = page.bitmap.height
+  canvas.getContext('2d')!.drawImage(page.bitmap,0,0)
+}
+
+// Keep the current image while resizing. Only replace its pixels, never the
+// selectable text, open note editor, focus, scroll position or saved marks.
+function watchResolution(file:File, page:RenderedPage, signal:AbortSignal) {
+  const {width,height,number,identity} = page
+  let timer:number | undefined
+  let refresh:AbortController | undefined
+  function cancel() {
+    clearTimeout(timer)
+    refresh?.abort()
+  }
+  function schedule() {
+    cancel()
+    if (pending || signal.aborted) return
+    const target = targetWidth()
+    if (rasterSize(width,height,target).width === canvas.width) return
+    const request = new AbortController()
+    refresh = request
+    timer = window.setTimeout(async () => {
+      try {
+        const next = await renderPage(file,number,request.signal,false,target)
+        try {
+          if (!request.signal.aborted && next.identity === identity &&
+              next.width === width && next.height === height) draw(next)
+        } finally { next.bitmap.close() }
+      } catch {
+        // A failed higher-resolution render leaves the readable page in place.
+      }
+    },150)
+  }
+  const observer = new ResizeObserver(schedule)
+  observer.observe(stage)
+  function watchDensity() {
+    matchMedia('(resolution: '+devicePixelRatio+'dppx)').addEventListener('change',watchDensity,{once:true,signal})
+    schedule()
+  }
+  watchDensity()
+  signal.addEventListener('abort',() => {
+    observer.disconnect()
+    cancel()
+  },{once:true})
+  return {cancel,schedule}
+}
+
+let resolution:ReturnType<typeof watchResolution> | undefined
+
 async function open(file:File, number:number, flip = false) {
   pending?.abort()
   if (!flip) {
     clear()
     sizeRail()
   }
+  resolution?.cancel()
   annotation?.clear()
   const next = new AbortController()
   pending = next
@@ -189,10 +246,7 @@ async function open(file:File, number:number, flip = false) {
     active.abort()
     active = next
     annotation = undefined
-    canvas.style.aspectRatio = page.width + ' / ' + page.height
-    canvas.width = page.bitmap.width
-    canvas.height = page.bitmap.height
-    try { canvas.getContext('2d')!.drawImage(page.bitmap,0,0) } finally { page.bitmap.close() }
+    try { draw(page) } finally { page.bitmap.close() }
     pan.scrollLeft = 0
     current = {file,number,pages:page.pages}
     position.textContent = t('pagePosition',{current:number,total:page.pages})
@@ -221,6 +275,7 @@ async function open(file:File, number:number, flip = false) {
     }
     signal.throwIfAborted()
     pending = undefined
+    resolution = watchResolution(file,page,signal)
     updateControls()
     focusPage()
     report(message)
@@ -232,6 +287,7 @@ async function open(file:File, number:number, flip = false) {
         input.focus()
       } else {
         syncPageNumber()
+        resolution?.schedule()
         updateControls()
       }
       report(t(error instanceof PdfPageLimitError ? 'pdfTooManyPages' : 'couldntOpenThisPdfCheck'))
