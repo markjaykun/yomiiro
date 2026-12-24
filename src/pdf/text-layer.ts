@@ -8,7 +8,7 @@ type Line = {text:string, offset:number, nodes:Text[]}
 
 export function textLayer(
   source:string, layout:PdfLayout | null, overlay:HTMLElement, fallback:HTMLElement, paint:HTMLElement,
-  stage:HTMLElement, bitmapWidth:number, signal:AbortSignal,
+  stage:HTMLElement, pageWidth:number, signal:AbortSignal,
 ) {
   const blocks:Line[] = []
   const text = normalizePdfRadicals(source)
@@ -41,7 +41,7 @@ export function textLayer(
       cursor = run.end
       span.dir = run.dir
       span.style.fontFamily = run.font
-      const unit = (n:number) => n/bitmapWidth*100+'cqw'
+      const unit = (n:number) => n/pageWidth*100+'cqw'
       span.style.left = unit(run.x)
       span.style.top = unit(run.y)
       span.style.fontSize = unit(run.size)

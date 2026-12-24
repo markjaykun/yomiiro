@@ -158,6 +158,15 @@ function clear() {
   report('')
 }
 
+function targetWidth() {
+  // Measure the grid before the first page is visible, including the notes rail.
+  const hidden = viewer.hidden
+  viewer.hidden = false
+  const pixels = Math.ceil(stage.getBoundingClientRect().width * devicePixelRatio)
+  viewer.hidden = hidden
+  return pixels
+}
+
 async function open(file:File, number:number, flip = false) {
   pending?.abort()
   if (!flip) {
@@ -173,13 +182,14 @@ async function open(file:File, number:number, flip = false) {
   updateControls()
   report(t(file.size > largeBytes ? 'readingLargePdf' : 'readingPdfLocally'))
   try {
-    const page = await renderPage(file,number,signal,!flip)
+    const page = await renderPage(file,number,signal,!flip,targetWidth())
     number = page.number
     if (signal.aborted) page.bitmap.close()
     signal.throwIfAborted()
     active.abort()
     active = next
     annotation = undefined
+    canvas.style.aspectRatio = page.width + ' / ' + page.height
     canvas.width = page.bitmap.width
     canvas.height = page.bitmap.height
     try { canvas.getContext('2d')!.drawImage(page.bitmap,0,0) } finally { page.bitmap.close() }
@@ -199,7 +209,7 @@ async function open(file:File, number:number, flip = false) {
     readingOrder.hidden = !hasText || !!page.layout?.order
     readingOrder.textContent = readingOrder.hidden ? '' : t('pdfReadingOrder')
     viewer.hidden = false
-    const layer = textLayer(hasText ? page.text : '',page.layout,text,extracted,paint,stage,canvas.width,signal)
+    const layer = textLayer(hasText ? page.text : '',page.layout,text,extracted,paint,stage,page.width,signal)
     let message = ''
     try {
       const result = await annotate(layer,pageWell,page.identity,number,signal,report,() => !pending)

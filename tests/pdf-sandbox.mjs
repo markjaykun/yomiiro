@@ -36,25 +36,31 @@ await exercise(async ({page,root,context}) => {
   const vertical = [...await print.pdf({tagged:true})]
   await print.close()
   await page.goto(root+'access.html')
-  const parse = (bytes,number) => page.evaluate(([data,number]) => new Promise(resolve => {
+  const parse = (bytes,number,target) => page.evaluate(([data,number,target]) => new Promise(resolve => {
     const f = document.createElement('iframe')
     f.src = 'pdf-sandbox.html'
     f.onload = () => {
       const {port1,port2} = new MessageChannel()
       port1.onmessage = ({data}) => {
         resolve(data && {text:data.text,pages:data.pages,layout:data.layout,
+          width:data.bitmap?.width,height:data.bitmap?.height,
           bitmap:data.bitmap instanceof ImageBitmap,version:data.version,page:data.page})
         data?.bitmap?.close()
         f.remove()
         port1.close()
       }
-      f.contentWindow.postMessage({bytes:new Uint8Array(data),number},'*',[port2])
+      f.contentWindow.postMessage({bytes:new Uint8Array(data),number,target},'*',[port2])
     }
     document.body.append(f)
-  }),[bytes,number])
+  }),[bytes,number,target])
   const english = await parse(file,1)
   assert.deepEqual([english.text,english.pages,english.bitmap,english.version,english.page],['Example',2,true,1,1])
   assert.deepEqual(english.layout.order,[0])
+  const dense = await parse(file,1,english.width*2)
+  assert.equal(dense.width,english.width*2)
+  assert.equal(dense.height,english.height*2)
+  assert.deepEqual(dense.layout,english.layout)
+  assert.equal(await parse(file,1,-1),false)
   const ja = await parse(file,2)
   assert.match(ja.text,/読み[色⾊]/)
   assert.ok(ja.layout?.runs.length)
