@@ -2,6 +2,15 @@
 
 Changes are listed newest first. A version in this file does not by itself indicate a published Chrome Web Store build.
 
+## 0.1.5 (2026-12-24)
+
+
+### Bug Fixes
+
+* refresh PDF pixels on zoom, resize and display density changes ([b235841](https://github.com/markjaykun/yomiiro/commit/b2358414c47db2268567d88cbd655cd019025c2b))
+* render PDFs at display density while keeping selection coordinates stable ([bd6127c](https://github.com/markjaykun/yomiiro/commit/bd6127cbad25f8dd00a03a250d360570d8aa280e))
+* sharpen PDF pages at fit width and on zoom ([79b2a45](https://github.com/markjaykun/yomiiro/commit/79b2a450fad4daa4bf10f60010a8688cfccb92d5))
+
 ## 0.1.4 (2026-12-22)
 
 
