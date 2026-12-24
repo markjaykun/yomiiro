@@ -1,7 +1,8 @@
 import { digest } from '../reading/anchors'
 import { position } from './position'
-import { maxBytes, maxPages, maxPixels, maxText } from './limits'
-import { pdfDimension, validLayout, type PdfLayout } from './layout'
+import { maxBytes, maxPages, maxText } from './limits'
+import { validLayout, type PdfLayout } from './layout'
+import { rasterSize } from './raster'
 
 export class PdfPageLimitError extends Error {}
 
@@ -9,13 +10,13 @@ export class PdfPageLimitError extends Error {}
 // per reader so rapid replacements cannot start multiple full-size reads.
 let idle = Promise.resolve()
 
-export function renderPage(file:File, number:number, signal:AbortSignal, resume = false) {
-  const result = idle.then(() => render(file,number,signal,resume))
+export function renderPage(file:File, number:number, signal:AbortSignal, resume = false, target = 0) {
+  const result = idle.then(() => render(file,number,signal,resume,target))
   idle = result.then(() => {},() => {})
   return result
 }
 
-async function render(file:File, number:number, signal:AbortSignal, resume = false) {
+async function render(file:File, number:number, signal:AbortSignal, resume = false, target = 0) {
   signal.throwIfAborted()
   if (!file.size || file.size > maxBytes) throw Error()
   const bytes = new Uint8Array(await file.arrayBuffer())
@@ -33,26 +34,28 @@ async function render(file:File, number:number, signal:AbortSignal, resume = fal
   const {port1,port2} = new MessageChannel()
   const deadline = AbortSignal.any([signal,AbortSignal.timeout(10000)])
   try {
-    return await new Promise<{identity:string,number:number,pages:number,text:string,bitmap:ImageBitmap,layout:PdfLayout | null}>((resolve,reject) => {
+    return await new Promise<{identity:string,number:number,pages:number,width:number,height:number,text:string,bitmap:ImageBitmap,layout:PdfLayout | null}>((resolve,reject) => {
       if (deadline.aborted) return reject(Error())
       deadline.onabort = () => reject(Error())
       port1.onmessageerror = () => reject(Error())
       port1.onmessage = ({data}) => {
         if (data === 'too-many-pages') return reject(new PdfPageLimitError())
-        const {version,page,pages,text,bitmap,layout} = data ?? {}
+        const {version,page,pages,width,height,text,bitmap,layout} = data ?? {}
         if (!(bitmap instanceof ImageBitmap)) return reject(Error())
-        if (deadline.aborted || version !== 1 || page !== number ||
-            !Number.isInteger(pages) || pages < number || pages > maxPages ||
-            typeof text !== 'string' || text.length > maxText ||
-            !bitmap.width || !bitmap.height || bitmap.width > pdfDimension || bitmap.height > pdfDimension ||
-            bitmap.width * bitmap.height > maxPixels ||
-            (layout !== null && !validLayout(layout,text,bitmap.width,bitmap.height))) {
+        try {
+          const raster = rasterSize(width,height,target)
+          if (deadline.aborted || version !== 1 || page !== number ||
+              !Number.isInteger(pages) || pages < number || pages > maxPages ||
+              typeof text !== 'string' || text.length > maxText ||
+              bitmap.width !== raster.width || bitmap.height !== raster.height ||
+              (layout !== null && !validLayout(layout,text,width,height))) throw Error()
+        } catch {
           bitmap.close()
           return reject(Error())
         }
-        resolve({identity,number,pages,text,bitmap,layout})
+        resolve({identity,number,pages,width,height,text,bitmap,layout})
       }
-      frame.onload = () => frame.contentWindow?.postMessage({bytes,number},'*',[port2,bytes.buffer])
+      frame.onload = () => frame.contentWindow?.postMessage({bytes,number,target},'*',[port2,bytes.buffer])
       document.body.append(frame)
     })
   } finally {

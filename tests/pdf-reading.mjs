@@ -114,6 +114,10 @@ await exercise(async ({page,root,context}) => {
       for (const percent of [100,125,150]) {
         if (percent > 100) await page.locator('#zoom-in').click()
         await page.waitForFunction(() => {
+          const canvas = document.querySelector('canvas')
+          return canvas.width === Math.ceil(canvas.getBoundingClientRect().width * devicePixelRatio)
+        })
+        await page.waitForFunction(() => {
           const node = document.querySelector('#text span').firstChild
           const range = new Range()
           range.selectNodeContents(node)
@@ -140,6 +144,34 @@ await exercise(async ({page,root,context}) => {
       })
       await page.locator('article button[id^=note-]').click()
       await page.locator('article textarea').first().fill('Question?')
+      const cdp = await context.newCDPSession(page)
+      try {
+        const resize = async (width,deviceScaleFactor) => {
+          await cdp.send('Emulation.setDeviceMetricsOverride',{width,height:800+deviceScaleFactor,deviceScaleFactor,mobile:false})
+          await page.waitForFunction(() => {
+            const canvas = document.querySelector('canvas')
+            return canvas.width === Math.ceil(canvas.getBoundingClientRect().width * devicePixelRatio)
+          })
+        }
+        await resize(1104,1)
+        await resize(1104,2)
+        await resize(1050,2)
+        for (let step=0;step<4;step++) await page.locator('#zoom-in').click()
+        await page.waitForFunction(() => {
+          const canvas = document.querySelector('canvas')
+          return canvas.width*canvas.height > 3_990_000
+        })
+        assert.ok(await page.locator('canvas').evaluate(c => c.width*c.height <= 4_000_000))
+        await page.locator('#fit-width').click()
+        await resize(1050,2)
+        assert.equal(await page.locator('article textarea').first().inputValue(),'Question?')
+        assert.equal(await page.locator('#highlight-paint > div').count(),1)
+        assert.equal(await persisted(),1)
+      } finally {
+        await cdp.send('Emulation.clearDeviceMetricsOverride')
+        await cdp.detach()
+      }
+      console.log('PASS density changes, resizing and rapid zoom preserve the draft and saved mark')
       await page.locator('article button[id^=save-note-]').click()
       await page.waitForSelector('article .passage-note')
       await page.locator('nav button').last().click()

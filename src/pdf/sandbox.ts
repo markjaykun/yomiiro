@@ -1,7 +1,7 @@
 import { getDocument, GlobalWorkerOptions, AnnotationMode, type PDFDocumentLoadingTask } from 'pdfjs-dist'
 import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker&inline'
 import { maxBytes, maxPages, maxPixels } from './limits'
-import { pdfDimension } from './layout'
+import { rasterSize } from './raster'
 import { extract, measure } from './measure'
 
 // One isolated parse per request. No URL, credentials or library channel.
@@ -13,7 +13,7 @@ window.addEventListener('message', async event => {
   let task: PDFDocumentLoadingTask | undefined
   let bitmap: ImageBitmap | undefined
   try {
-    const { bytes,number } = event.data
+    const { bytes,number,target = 0 } = event.data
     if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > maxBytes ||
         !Number.isInteger(number) || number < 1 || number > maxPages) throw Error()
     worker = new PdfWorker()
@@ -30,17 +30,18 @@ window.addEventListener('message', async event => {
     const page = await pdf.getPage(number)
     const viewport = page.getViewport({scale:1})
     const width = Math.ceil(viewport.width), height = Math.ceil(viewport.height)
-    if (!(width > 0 && height > 0 && width <= pdfDimension && height <= pdfDimension && width*height <= maxPixels)) throw Error()
+    const raster = rasterSize(width,height,target)
     const content = await page.getTextContent({includeMarkedContent:true})
     const extracted = extract(content)
     const {text} = extracted
     const layout = await measure(page,viewport,content,extracted)
     const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    await page.render({canvas,viewport,intent:'print',annotationMode:AnnotationMode.DISABLE}).promise
+    canvas.width = raster.width
+    canvas.height = raster.height
+    const transform = [raster.width/width,0,0,raster.height/height,0,0]
+    await page.render({canvas,viewport,transform,intent:'print',annotationMode:AnnotationMode.DISABLE}).promise
     bitmap = await createImageBitmap(canvas)
-    port.postMessage({version:1,page:number,bitmap,text,pages:pdf.numPages,layout},[bitmap])
+    port.postMessage({version:1,page:number,width,height,bitmap,text,pages:pdf.numPages,layout},[bitmap])
   } catch { port.postMessage(false) }
   finally {
     bitmap?.close()
