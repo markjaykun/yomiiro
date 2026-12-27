@@ -22,9 +22,11 @@ Both screenshots use invented reading material.
 ## Ask AI
 
 1. Choose **Ask AI** on a saved highlight in the reading panel, PDF reader or library. To ask about several passages, check them first and use **Ask AI** beside the selection controls.
-2. Edit the question or choose a study template. Set the response language. The prompt starts with the selected quotes and task. You can add available paragraphs, tag instructions or individual passage notes.
+2. Choose **Ask your own question** for a blank field or edit a study template. Switching tasks keeps each draft until you close the dialog. Set the response language. The prompt starts with the selected quotes and task. You can add available paragraphs, tag instructions or individual passage notes.
 3. Choose **Clipboard only**, ChatGPT, Claude, Gemini, Perplexity or a custom HTTPS homepage. Choose **Set as default on this device** only if you want to remember the destination. Save **Clipboard only** to clear it.
 4. Choose **Preview exact text** and check the prompt. **Copy prompt** copies the text. **Copy and open** also opens the chosen site in a new tab. You decide whether to paste and submit. If copying fails, select the preview and copy it manually.
+
+Inside **Ask AI**, press **⌘ Enter** (Windows and Linux **Ctrl+Enter**) to preview. From the preview, **⌘ Shift Enter** (**Ctrl+Shift+Enter**) copies without opening a site. Enter adds a line in the question. Escape closes the dialog.
 
 ## Reading PDFs
 
@@ -53,6 +55,8 @@ Start with the [local build and tests](CONTRIBUTING.md), read our [community sta
 ### AI に質問
 
 読書パネル、PDF リーダー、ライブラリで保存済みのハイライトから **AI に質問** を選びます。複数選択もできます。質問やテンプレート、回答言語を指定し、必要な場合だけ段落、タグの学習指示、個別のメモを追加します。
+
+**自分で質問を書く** で自由に質問できます。テンプレートを切り替えても、閉じるまで下書きは残ります。**⌘ Enter** でプレビュー、プレビューで **⌘ Shift Enter** を押すとサイトを開かずにコピーできます。Windows と Linux では ⌘ の代わりに Ctrl を使います。質問欄では Enter で改行し、Esc で閉じます。
 
 **書き出す文章を確認** で内容を確認します。**プロンプトをコピー** はコピーのみ、**コピーして開く** はコピー後に選んだサイトを新しいタブで開きます。貼り付けと送信は自分で行います。既定のサイトを解除するには **クリップボードのみ** を選び、**この端末の既定にする** を押します。
 

@@ -12,17 +12,33 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
   body.classList.add('ask')
   const fields = el('div')
   const summary = el('small',t('selectedCount',{count:ids.size})+' '+t('quoteDefault'))
-  const choices = [{id:'explain',name:t('explainSimply'),instruction:t('simpleExample')},...templates(c)]
+  const choices = [{id:'explain',name:t('explainSimply'),instruction:t('simpleExample')},...templates(c),
+    {id:'custom',name:t('ownQuestion'),instruction:''}]
   const template = dropdown(fields,t('studyTask'),choices.map(p => [p.id,p.name]))
   const task = el('textarea')
   task.rows = 3
   task.maxLength = 8192
   task.spellcheck = false
   task.value = choices[0]!.instruction
-  template.onchange = () => { task.value = choices[template.selectedIndex]!.instruction }
+  const drafts = new Map<string,string>()
+  task.placeholder = t('questionExample')
+  task.oninput = () => drafts.set(template.value,task.value)
+  template.onchange = () => {
+    task.value = drafts.get(template.value) ?? choices[template.selectedIndex]!.instruction
+  }
+  const own = button(t('ownQuestion'),() => {
+    template.value = 'custom'
+    task.value = drafts.get('custom') ?? ''
+    error.textContent = ''
+    task.focus()
+  })
+  own.className = 'ask-custom'
+  const question = label(t('yourQuestion'),task)
+  const taskGroup = el('div')
+  taskGroup.append(question,own)
   const language = input('text',c.of('preferences')[0]?.responseLanguage || navigator.language)
   language.maxLength = 128
-  fields.append(label(t('yourQuestion'),task),label(t('responseLanguage'),language))
+  fields.append(taskGroup,label(t('responseLanguage'),language))
 
   const options = el('details')
   const context = input('checkbox')
@@ -87,6 +103,26 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
   const show = button(t('previewExactText'),review)
   show.className = 'primary'
   const footer = line(show,cancel)
+  const onMac = navigator.platform.startsWith('Mac')
+  const modifier = onMac ? 'Meta' : 'Control'
+  function shortcut(action:HTMLButtonElement,shift:boolean) {
+    const keys = (onMac ? '⌘' : 'Ctrl+') + (shift ? (onMac ? '⇧' : 'Shift+') : '') + 'Enter'
+    const hint = el('kbd',keys)
+    hint.setAttribute('aria-hidden','true')
+    action.append(hint)
+    action.setAttribute('aria-keyshortcuts',modifier+(shift ? '+Shift' : '')+'+Enter')
+  }
+  shortcut(show,false)
+  // Confine shortcuts to this dialog. Never open a site from a shortcut.
+  function keys(event:KeyboardEvent) {
+    if (event.defaultPrevented || event.isComposing || event.altKey ||
+        event.key !== 'Enter' || !(onMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) return
+    event.preventDefault()
+    if (event.repeat) return
+    if (!fields.hidden && !event.shiftKey) show.click()
+    else if (!preview.hidden && event.shiftKey) footer.querySelector<HTMLButtonElement>('.ask-copy')?.click()
+  }
+  body.onkeydown = footer.onkeydown = keys
   function reset() {
     error.textContent = ''
     summary.hidden = false
@@ -95,7 +131,8 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
     preview.replaceChildren()
     footer.replaceChildren(show,cancel)
   }
-  fields.oninput = fields.onchange = () => {
+  // A delayed change event can fire on blur when keyboard preview moves focus.
+  fields.oninput = () => {
     if (fields.hidden) reset()
     else error.textContent = ''
   }
@@ -156,9 +193,11 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
       finally { busy = false }
     }
     const copyOnly = button(t('copyPrompt'),() => copy(false))
+    copyOnly.classList.add('ask-copy')
+    shortcut(copyOnly,true)
     const launch = button(t('copyAndOpen'),() => copy(true))
     const primary = url ? launch : copyOnly
-    primary.className = 'primary'
+    primary.classList.add('primary')
     footer.replaceChildren(copyOnly,...(url ? [launch] : []),
       button(t('changeOptions'),() => { reset(); show.focus() }),cancel)
     summary.hidden = true
