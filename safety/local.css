@@ -98,6 +98,7 @@ dialog::backdrop { background: #0b241f88; }
   button.primary, button.danger-confirm { forced-color-adjust: none; }
   button:disabled { color: GrayText; opacity: 1; }
 }
+.ask label { margin-block: 0; }
 .ask > div, .ask > section { display: grid; gap: 12px; }
 .ask :is(p, h3, pre) { margin: 0; }
 .ask p:empty { display: none; }

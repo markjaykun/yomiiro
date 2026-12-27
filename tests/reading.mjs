@@ -52,7 +52,24 @@ await exercise(async ({ page, context, root, sink }) => {
   assert.match(prompt,/tenant isolation/)
   assert.doesNotMatch(prompt,/Before|after\.|fixture.invalid/)
   assert.equal(await site.locator('dialog').count(),0)
-  await page.keyboard.press('Escape')
+  await page.getByRole('button',{name:localized('Change options','設定を変更')}).click()
+  await page.selectOption('#assistant','custom')
+  await page.fill('dialog input[type=url]','https://fixture.invalid')
+  await reviewPrompt.click()
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard,'writeText',{value:async text => { window.clip = text }})
+  })
+  const [assistant] = await Promise.all([context.waitForEvent('page'),
+    page.getByRole('button',{name:localized('Copy and open','コピーして開く')}).click()])
+  await assistant.waitForURL('https://fixture.invalid/')
+  assert.equal(await panel(() => window.clip),prompt)
+  assert.deepEqual(await assistant.evaluate(() => [document.referrer,window.opener === null,document.body.innerText]),
+    ['',true,'Fixture'])
+  await assistant.close()
+  await site.bringToFront()
+  await ready()
+  await wait('article')
+  console.log('PASS explicit opening navigates to the bare homepage without a prompt, referrer or opener')
   const live = await send()
   const owner = live.rows.find(r => r.type === 'highlight')
   const status = { op:'status',ids:[owner.id],status:'understood' }

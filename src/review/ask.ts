@@ -89,6 +89,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
   const footer = line(show,cancel)
   function reset() {
     error.textContent = ''
+    summary.hidden = false
     fields.hidden = false
     preview.hidden = true
     preview.replaceChildren()
@@ -122,7 +123,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
     const {text,count,tokens} = result
     const display = el('pre',text)
     display.tabIndex = 0
-    const heading = el('h3',url || t('copyOnly'))
+    const heading = el('h3',url ? t('opensSite',{site:url}) : t('copyOnly'))
     heading.tabIndex = -1
     const message = el('p')
     message.setAttribute('role','status')
@@ -130,7 +131,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
       el('p',t('manualPaste')),display)
     if (result.partial) preview.append(el('small',t('partialSnapshotSomeContentMay')))
     if (tokens > 8000) preview.append(el('strong',t('largeOutputCheckTheDestination')))
-    preview.append(message)
+    preview.insertBefore(message,display)
     const current = () => dialog.open && display.isConnected && display.textContent === text
     let busy = false
     async function copy(launch:boolean) {
@@ -140,6 +141,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
         if (!await fresh(revision).catch(() => false)) {
           reset()
           error.textContent = t('staleQuestion')
+          cancel.focus()
           return
         }
         if (!current()) return
@@ -159,6 +161,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
     primary.className = 'primary'
     footer.replaceChildren(copyOnly,...(url ? [launch] : []),
       button(t('changeOptions'),() => { reset(); show.focus() }),cancel)
+    summary.hidden = true
     fields.hidden = true
     preview.hidden = false
     heading.focus()

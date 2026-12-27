@@ -1,5 +1,6 @@
 export const copy = {
   quoteDefault: { en:'Only quotes are included by default. You paste and send the prompt yourself.', ja:'初期設定では引用のみを含めます。貼り付けと送信はご自身で行ってください。' },
+  opensSite: { en:'Opens {site}', ja:'開くサイト：{site}' },
   askAi: { en:'Ask AI', ja:'AI に質問' },
   explainSimply: { en:'Simple explanation', ja:'わかりやすい説明' },
   simpleExample: { en:'Explain each passage in simple terms and give a practical example.', ja:'各引用をわかりやすく説明し、具体例を挙げてください。' },
