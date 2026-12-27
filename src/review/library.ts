@@ -1,3 +1,4 @@
+import { onEnter, shortcut } from './shortcuts'
 import { learningButton } from './learning-ui'
 import { ask } from './ask'
 import { t,uiLocale } from '../copy'
@@ -196,7 +197,11 @@ function bulkActions() {
     actions.hidden = true
   } else if (actions.hidden) {
     actions.append(...bulk(c,docs,ids,captureCommit()))
-    if (!docs) actions.append(button(t('askAi'),() => ask(c,state.revision,ids)))
+    if (!docs) {
+      const askChecked = button(t('askAi'),() => ask(c,state.revision,ids))
+      shortcut(askChecked)
+      actions.append(askChecked)
+    }
     actions.hidden = !actions.childElementCount
   }
 }
@@ -205,6 +210,9 @@ function check(set:Set<string>,id:string,name:string) {
   const box = input('checkbox')
   box.setAttribute('aria-label',name)
   box.checked = set.has(id)
+  if (set === selected) onEnter(box,() => {
+    if (box.checked && !loading && box.isConnected) ask(c,state.revision,selected)
+  })
   box.onchange = () => {
     if (box.checked) set.add(id)
     else set.delete(id)

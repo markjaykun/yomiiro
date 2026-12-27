@@ -1,3 +1,4 @@
+import { onEnter, shortcut } from './shortcuts'
 import type { Of } from '../reading/edit'
 import { t } from '../copy'
 import { assistants, fresh, homepage, preferredAssistant, rememberAssistant, studyPrompt } from './assistant'
@@ -115,26 +116,13 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   const show = button(t('previewExactText'),review)
   show.className = 'primary'
   const footer = line(show,cancel)
-  const onMac = navigator.platform.startsWith('Mac')
-  const modifier = onMac ? 'Meta' : 'Control'
-  function shortcut(action:HTMLButtonElement,shift:boolean) {
-    const keys = (onMac ? '⌘' : 'Ctrl+') + (shift ? (onMac ? '⇧' : 'Shift+') : '') + 'Enter'
-    const hint = el('kbd',keys)
-    hint.setAttribute('aria-hidden','true')
-    action.append(hint)
-    action.setAttribute('aria-keyshortcuts',modifier+(shift ? '+Shift' : '')+'+Enter')
+  shortcut(show)
+  for (const scope of [body,footer]) {
+    onEnter(scope,() => { if (!fields.hidden) show.click() })
+    onEnter(scope,() => {
+      if (!preview.hidden) footer.querySelector<HTMLButtonElement>('.ask-copy')?.click()
+    },true)
   }
-  shortcut(show,false)
-  // Confine shortcuts to this dialog. Never open a site from a shortcut.
-  function keys(event:KeyboardEvent) {
-    if (event.defaultPrevented || event.isComposing || event.altKey ||
-        event.key !== 'Enter' || !(onMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) return
-    event.preventDefault()
-    if (event.repeat) return
-    if (!fields.hidden && !event.shiftKey) show.click()
-    else if (!preview.hidden && event.shiftKey) footer.querySelector<HTMLButtonElement>('.ask-copy')?.click()
-  }
-  body.onkeydown = footer.onkeydown = keys
   function reset() {
     error.textContent = ''
     summary.hidden = false

@@ -1,3 +1,4 @@
+import { onEnter, shortcut } from './shortcuts'
 import { ask } from './ask'
 import { t } from '../copy'
 import { limit } from '../backup'
@@ -109,17 +110,9 @@ function show(entry:Entry,source:string,resume:(item:Of<'learning'>) => void,
       }
       void save({explanation,question},old?.id)
     })
-    const mac = navigator.platform.startsWith('Mac')
     submit.className = 'primary'
-    submit.setAttribute('aria-keyshortcuts',mac ? 'Meta+Enter' : 'Control+Enter')
-    submit.append(el('kbd',mac ? '⌘Enter' : 'Ctrl+Enter'))
-    for (const field of [answer,next]) field.onkeydown = e => {
-      if (!e.altKey && !e.shiftKey && !e.repeat && !e.isComposing && e.key === 'Enter' &&
-        (mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) {
-        e.preventDefault()
-        submit.click()
-      }
-    }
+    shortcut(submit)
+    for (const field of [answer,next]) onEnter(field,() => submit.click())
     error.textContent = ''
     area.oninput = () => { error.textContent = '' }
     area.replaceChildren(el('small',t('learningHint')),label(t('explanation'),answer),label(t('optionalQuestion'),next))
