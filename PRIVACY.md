@@ -10,6 +10,8 @@ Yomiiro stores your library in the extension's local IndexedDB. It requires no a
 - A document key is derived from the page address, conversation route, local HTML path and visible text or PDF contents. A digest can still identify known material. File paths and PDF files are excluded from the library. The last page of a saved PDF document stays in this profile and is removed when you delete the document. Text you select or type can contain identifying information.
 - Your notes, tags, review status, collections and study settings stay in the profile. Saving a title and link or a visible-text snapshot takes a separate action. Paths can be sensitive even after credentials, queries and fragments are removed. A snapshot can include unrelated visible text.
 
+Saved explanations and remaining questions are local records linked to a highlight. Yomiiro stores a digest of the selected passage and position to detect changes. Pasted answers are plain text. They stay separate from notes and are included in encrypted backups. Deleting the highlight removes its explanations and questions.
+
 ## Control access
 
 The toolbar uses `activeTab` to inspect the current tab on request, including a local check for PDF content type on web pages, `scripting` for authorized reading and `sidePanel` for the reading panel. No site access is required at installation. A saved HTTPS host grant covers all ports. The broader all-HTTPS option is separate. Embedded reading requires both sites. Local HTML needs a file grant and Chrome's file access switch. Incognito is disabled.
@@ -25,6 +27,8 @@ Pause, exclude a site or revoke grants from the toolbar. These controls affect p
 Review the exact output before copying or downloading. Markdown, study JSON and AI prompts are readable. For example, a quote-only export of “blue sky” can omit the URL but still disclose the words. Check passage notes and separately selected document notes. Clearing a scope filter can change the selection. Clipboard history, other apps and synced folders may keep copies. You choose whether to share anything with a provider.
 
 **Ask AI** builds the preview locally. **Copy and open** copies the preview, then visits the displayed HTTPS homepage. The website sees a normal browser visit and may recognize your signed-in session. Yomiiro does not include the prompt in the address, fill the chat, submit a message or read a reply. Check the site before pasting. It may see and retain text as soon as you paste. Your clipboard history may also keep a copy.
+
+**Ask a follow-up** puts your saved question into an editable draft. Only **Include this explanation** adds the selected answer to the prompt. Ordinary study exports omit these records, even when you include notes.
 
 If you save a default assistant, only its site address is stored as a device preference in this Chrome profile. It stays out of study exports and encrypted backups. Save **Clipboard only** as the default to remove it.
 
@@ -43,6 +47,10 @@ Delete a passage or document, or use **Erase local data and settings** to clear 
 - 許可したページでは、保存済みの箇所を見つけるために表示中の文章を調べます。タグを選ぶと、引用、位置、前後それぞれ最大64コードポイントの文章を保存します。同じ文章が繰り返される場合は、選んだ箇所を区別するため、一致する位置のハッシュ値を端末内に保存することがあります。追加の文章は保存しません。連続モードでは終了するまで次の選択も保存されます。サイト側から選択範囲や表示した印が見える場合があります。
 - ページのアドレス、会話のパス、ローカル HTML のファイルパスと表示テキスト、または PDF の内容から識別用のハッシュ値を作ります。既知の資料と照合できる場合があります。ファイルのパスや PDF 本体は保存しませんが、引用や入力した文章自体に個人情報が含まれる場合があります。
 - メモ、タグ、学習状態、コレクション、学習設定はプロファイル内に保存します。タイトルとリンク、表示中の本文は個別に保存を選べます。認証情報、クエリ、フラグメントを除いても URL のパスに機密情報が残る場合があります。本文には無関係な文章も含まれます。
+
+解説と未解決の質問はハイライトに紐づけて端末内に保存します。選択範囲の変更を検出するために引用と位置のハッシュ値を保存します。貼り付けた解説はプレーンテキストとしてメモとは別に扱い、暗号化バックアップに含めます。ハイライトを削除すると解説と質問も削除されます。
+
+**追加で質問する** では、保存した質問を編集可能な下書きに入れます。**この解説を含める** を選んだときだけその解説を指示文に追加します。通常の学習用書き出しではメモを選んでも解説や未解決の質問は含みません。
 
 ### 権限と共有
 

@@ -28,6 +28,14 @@ Both screenshots use invented reading material.
 
 Inside **Ask AI**, press **⌘ Enter** (Windows and Linux **Ctrl+Enter**) to preview. From the preview, **⌘ Shift Enter** (**Ctrl+Shift+Enter**) copies without opening a site. Enter adds a line in the question. Escape closes the dialog.
 
+## Keep an explanation and continue later
+
+1. On a saved passage, choose **Add explanation**. Read the quote, paste or write what helped and optionally add what is still unclear. Choose **Save explanation** or press **⌘ Enter** (**Ctrl+Enter** on Windows and Linux). You can keep more than one explanation. Saving leaves your personal notes and review status alone.
+2. In the library, use **Filters → Learning → Has remaining questions** or **Has explanations**. Open **Explanations** on a passage to review, edit or delete an answer. Clear the question when you resolve it.
+3. Choose **Ask a follow-up**. Edit the question or write a new one. Check **Include this explanation** only if you want to share that answer. Review the exact prompt before copying. You can switch assistants without reopening the old chat.
+
+If a selection changes, earlier explanations remain readable and are marked as belonging to the earlier selection. To avoid losing them, Yomiiro blocks highlighting over the entire passage. Change its tag instead. Deleting the passage also deletes its explanations. Use this version or later to restore encrypted backups containing explanations.
+
 ## Reading PDFs
 
 The reader opens in a new tab. **Back to original PDF** returns to the source tab. For a public HTTPS PDF, Yomiiro requests the file again from its original site without cookies or a referrer. Sites requiring a login or redirect may need a saved copy. Files stay local and the reader accepts up to 100 MiB and 1,000 pages.
@@ -59,6 +67,14 @@ Start with the [local build and tests](CONTRIBUTING.md), read our [community sta
 **自分で質問を書く** で自由に質問できます。テンプレートを切り替えても、閉じるまで下書きは残ります。**⌘ Enter** でプレビュー、プレビューで **⌘ Shift Enter** を押すとサイトを開かずにコピーできます。Windows と Linux では ⌘ の代わりに Ctrl を使います。質問欄では Enter で改行し、Esc で閉じます。
 
 **書き出す文章を確認** で内容を確認します。**プロンプトをコピー** はコピーのみ、**コピーして開く** はコピー後に選んだサイトを新しいタブで開きます。貼り付けと送信は自分で行います。既定のサイトを解除するには **クリップボードのみ** を選び、**この端末の既定にする** を押します。
+
+### 解説を保存して学習を続ける
+
+ハイライトの **解説を追加** で引用を確認し、解説を貼り付けるか入力します。未解決の質問も残せます。**解説を保存** または **⌘ Enter**（Windows と Linux は **Ctrl+Enter**）で保存します。複数の解説を保存でき、個人メモや学習状態は変わりません。
+
+ライブラリの絞り込みで **学習** から **未解決の質問あり** または **解説あり** を選びます。**解説** を開くと編集・削除できます。解決したら質問欄を空にします。**追加で質問する** で質問を書き換え、必要な場合だけ **この解説を含める** を選びます。コピーする前に内容を確認してください。
+
+選択範囲が変わると、以前の解説には変更前のものと表示されます。解説があるハイライト全体への上書きはできません。色を変えるにはタグを変更します。ハイライトを削除すると解説も削除されます。解説を含む暗号化バックアップはこのバージョン以降で復元してください。
 
 ### 試してみる
 
