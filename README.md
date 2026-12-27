@@ -19,6 +19,13 @@ No account is required. To build from source, follow the [contribution guide](CO
 
 Both screenshots use invented reading material.
 
+## Ask AI
+
+1. Choose **Ask AI** on a saved highlight in the reading panel, PDF reader or library. To ask about several passages, check them first and use **Ask AI** beside the selection controls.
+2. Edit the question or choose a study template. Set the response language. The prompt starts with the selected quotes and task. You can add available paragraphs, tag instructions or individual passage notes.
+3. Choose **Clipboard only**, ChatGPT, Claude, Gemini, Perplexity or a custom HTTPS homepage. Choose **Set as default on this device** only if you want to remember the destination. Save **Clipboard only** to clear it.
+4. Choose **Preview exact text** and check the prompt. **Copy prompt** copies the text. **Copy and open** also opens the chosen site in a new tab. You decide whether to paste and submit. If copying fails, select the preview and copy it manually.
+
 ## Reading PDFs
 
 The reader opens in a new tab. **Back to original PDF** returns to the source tab. For a public HTTPS PDF, Yomiiro requests the file again from its original site without cookies or a referrer. Sites requiring a login or redirect may need a saved copy. Files stay local and the reader accepts up to 100 MiB and 1,000 pages.
@@ -42,6 +49,12 @@ Start with the [local build and tests](CONTRIBUTING.md), read our [community sta
 ## 日本語
 
 読み色は、選んだ文章と疑問を Chrome のプロファイルに保存する拡張機能です。色は選んだ理由を、学習状態は復習の必要性を表します。アカウントの登録は不要で、外部の AI への自動送信もありません。削除や移行の前に暗号化バックアップを作成し、パスワードは別に保管してください。
+
+### AI に質問
+
+読書パネル、PDF リーダー、ライブラリで保存済みのハイライトから **AI に質問** を選びます。複数選択もできます。質問やテンプレート、回答言語を指定し、必要な場合だけ段落、タグの学習指示、個別のメモを追加します。
+
+**書き出す文章を確認** で内容を確認します。**プロンプトをコピー** はコピーのみ、**コピーして開く** はコピー後に選んだサイトを新しいタブで開きます。貼り付けと送信は自分で行います。既定のサイトを解除するには **クリップボードのみ** を選び、**この端末の既定にする** を押します。
 
 ### 試してみる
 
