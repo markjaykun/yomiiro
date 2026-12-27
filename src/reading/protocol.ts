@@ -21,7 +21,7 @@ export type Action = Change
   | { op: 'hide', value: boolean }
 
 export type View = {
-  version: string, embedded?:string, site: string, rows: Row[], live: Record<string, number>,
+  revision:string, version: string, embedded?:string, site: string, rows: Row[], live: Record<string, number>,
   counts: Record<string, number>, undo: boolean, incomplete: boolean,
   binding?: string, hidden?: boolean, singleKey?: boolean
 }

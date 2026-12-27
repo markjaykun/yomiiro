@@ -98,3 +98,15 @@ dialog::backdrop { background: #0b241f88; }
   button.primary, button.danger-confirm { forced-color-adjust: none; }
   button:disabled { color: GrayText; opacity: 1; }
 }
+.ask label { margin-block: 0; }
+.ask > div, .ask > section { display: grid; gap: 12px; }
+.ask :is(p, h3, pre) { margin: 0; }
+.ask p:empty { display: none; }
+.ask [role="alert"] { color: var(--danger); }
+.ask pre {
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto;
+  padding: 12px; border: 1px solid var(--outline); border-radius: 8px;
+  background: var(--sheet); font: 14px/20px ui-monospace, monospace;
+}
+.ask-custom { background: transparent; color: var(--accent); border: 0; padding-inline: 4px; }
+.ask + .line kbd { display: block; font: 12px/16px system-ui, sans-serif; }

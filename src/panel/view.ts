@@ -27,6 +27,7 @@ function manualNote() {
   return link
 }
 function clear(message = unavailable) {
+  document.querySelector('dialog')?.close()
   ++serial
   child = undefined
   current = undefined
@@ -68,6 +69,7 @@ async function save(action:Action) {
   } finally { busy = false; active?.removeAttribute('aria-busy') }
 }
 function render(view:View,target?:string) {
+  document.querySelector('dialog')?.close()
   const focused = document.activeElement
   const restore = content.contains(focused)
   const focusId = target ?? (restore ? focused?.id || focused?.closest('details')?.id : undefined)

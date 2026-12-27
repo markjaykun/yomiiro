@@ -1,3 +1,4 @@
+import { ask } from './ask'
 import { t,uiLocale } from '../copy'
 import { meta } from '../reading/edit'
 import { digest } from '../reading/anchors'
@@ -194,6 +195,7 @@ function bulkActions() {
     actions.hidden = true
   } else if (actions.hidden) {
     actions.append(...bulk(c,docs,ids,captureCommit()))
+    if (!docs) actions.append(button(t('askAi'),() => ask(c,state.revision,ids)))
     actions.hidden = !actions.childElementCount
   }
 }
@@ -282,7 +284,7 @@ function results(message = '') {
         p.className = 'note'
         card.append(p)
       }
-      card.append(jump)
+      card.append(line(jump,button(t('askAi'),() => ask(c,state.revision,[mark.id]))))
       return card
     })
     for (const n of documentNotes) cards.push(() => {

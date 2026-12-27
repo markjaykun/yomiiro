@@ -24,6 +24,10 @@ Pause, exclude a site or revoke grants from the toolbar. These controls affect p
 
 Review the exact output before copying or downloading. Markdown, study JSON and AI prompts are readable. For example, a quote-only export of “blue sky” can omit the URL but still disclose the words. Check passage notes and separately selected document notes. Clearing a scope filter can change the selection. Clipboard history, other apps and synced folders may keep copies. You choose whether to share anything with a provider.
 
+**Ask AI** builds the preview locally. **Copy and open** copies the preview, then visits the displayed HTTPS homepage. The website sees a normal browser visit and may recognize your signed-in session. Yomiiro does not include the prompt in the address, fill the chat, submit a message or read a reply. Check the site before pasting. It may see and retain text as soon as you paste. Your clipboard history may also keep a copy.
+
+If you save a default assistant, only its site address is stored as a device preference in this Chrome profile. It stays out of study exports and encrypted backups. Save **Clipboard only** as the default to remove it.
+
 Only backups use password encryption. The live library is readable to someone with sufficient profile access. Under **Local recovery**, use a unique password, keep it separately and avoid synced folders. There is no password reset. Uninstalling may erase your library.
 
 Delete a passage or document, or use **Erase local data and settings** to clear the library and revoke grants. Deleting a document removes its associated notes, snapshots and marks. Deletion cannot erase external copies or guarantee removal of disk remnants. Restoring a backup can bring deleted items back.
@@ -47,6 +51,10 @@ Delete a passage or document, or use **Erase local data and settings** to clear 
 ツールバーから一時停止、サイトの除外、許可の取り消しができます。保存済みの記録は残ります。
 
 コピーやダウンロードの前に出力全体を確認してください。Markdown、学習用 JSON、AI 用の指示文は平文です。URL を省いても引用した文章は相手に伝わります。範囲の変更後は、箇所のメモと個別に選んだ文書メモも確認してください。クリップボード履歴、他のアプリ、同期フォルダーにコピーが残る場合があります。外部サービスに渡すかどうかは利用者が決めます。
+
+**AI に質問** のプレビューは端末内で作成します。**コピーして開く** は文章をコピーし、表示された HTTPS サイトを開きます。サイトには通常のアクセスが伝わり、ログイン中のアカウントが認識される場合があります。読み色は質問を URL に含めず、チャットへの入力・送信や回答の読み取りを行いません。貼り付けた時点でサイトが内容を取得・保存できるため、貼り付け先を確認してください。
+
+既定のアシスタントを設定すると、サイトのアドレスだけをこの Chrome プロファイルの端末設定に保存します。学習用の書き出しや暗号化バックアップには含めません。**クリップボードのみ** を既定にすると削除できます。
 
 ### バックアップと削除
 

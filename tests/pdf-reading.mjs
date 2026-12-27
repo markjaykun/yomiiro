@@ -111,6 +111,14 @@ await exercise(async ({page,root,context}) => {
     assert.equal(await persisted(),i+1)
     assert.equal(await page.locator('#highlight-paint > div').count(),1)
     if (!i) {
+      await page.locator('article').getByRole('button',{name:localized('Ask AI','AI に質問')}).click()
+      await page.getByRole('button',{name:localized('Preview exact text','書き出す文章を確認')}).click()
+      const prompt = await page.textContent('dialog pre')
+      assert.equal(prompt.match(/Example/g)?.length,1)
+      assert.doesNotMatch(prompt,/private.pdf|### Highlight 2/)
+      await page.keyboard.press('Escape')
+      assert.equal(await persisted(),1)
+      console.log('PASS a PDF question includes only the chosen saved passage')
       for (const percent of [100,125,150]) {
         if (percent > 100) await page.locator('#zoom-in').click()
         await page.waitForFunction(() => {

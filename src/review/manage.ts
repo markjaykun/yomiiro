@@ -77,7 +77,7 @@ export function tools(catalog:() => Catalog,captureCommit:() => Commit) {
     const {body,open} = modal(t('tags'))
     const counts:Record<string,number> = {}
     for (const {tag} of c.entries) counts[tag.id] = (counts[tag.id] ?? 0)+1
-    const editor = tagEditor({version:'',site:'',rows:[...c.tags.values()],live:{},counts,undo:false,incomplete:false},
+    const editor = tagEditor({rows:[...c.tags.values()],counts},
       async cmd => {
         if (cmd.op === 'tag' || cmd.op === 'removeTag' || cmd.op === 'defaults')
           await commit(rows => edit(rows,'',cmd,document.documentElement.lang === 'ja'))
