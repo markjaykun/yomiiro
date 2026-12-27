@@ -75,7 +75,10 @@ export async function session(frame: Frame, singleKey = false) {
       else missing.add(part.id)
     }
     const included = (id:string) => !frame.page || onPage.has(id)
-    return { revision:snapshot.revision, version, binding:await digest(JSON.stringify([frame.documentBinding,identity])), singleKey,
+    const learningCounts:Record<string,number> = {}
+    for (const r of rows) if (r.type === 'learning' && r.document === document && included(r.highlight))
+      learningCounts[r.highlight] = (learningCounts[r.highlight] ?? 0)+1
+    return { learningCounts, revision:snapshot.revision, version, binding:await digest(JSON.stringify([frame.documentBinding,identity])), singleKey,
       hidden:typeof painted === 'object' && 'hidden' in painted && painted.hidden === true,
       embedded:frame.embedded, site: new URL(frame.url).host, undo: canUndo(), counts,
       rows: rows.filter(r => r.type === 'tag' || (r.type === 'segment' && index.has(r.highlight) && included(r.highlight)) ||
