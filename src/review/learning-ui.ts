@@ -1,3 +1,4 @@
+import { ask } from './ask'
 import { t } from '../copy'
 import { limit } from '../backup'
 import { read, replace } from '../library/database'
@@ -11,11 +12,15 @@ export function learningButton(id:string,revision:string,count:number,report:(s:
   const trigger = button(count ? t('explanationCount',{count}) : t('addExplanation'),async () => {
     try {
       const snapshot = await read()
-      const entry = catalog(snapshot.rows).entries.find(e => e.mark.id === id)
+      const c = catalog(snapshot.rows)
+      const entry = c.entries.find(e => e.mark.id === id)
       if (!entry || revision !== snapshot.revision) return report(t('staleQuestion'))
       const source = await sourceKey(entry)
       if (!trigger.isConnected || trigger.closest('[inert]') || dialog.open) return
-      show(entry,source,async (draft,old) => {
+      show(entry,source,item => {
+        dialog.close()
+        ask(c,revision,[id],item)
+      },async (draft,old) => {
         const rows = changeLearning(snapshot.rows,id,source,draft,old)
         if (new TextEncoder().encode(serialize(rows)).length > limit) throw Error()
         await replace(revision,rows)
@@ -30,7 +35,8 @@ export function learningButton(id:string,revision:string,count:number,report:(s:
   return trigger
 }
 
-function show(entry:Entry,source:string,commit:(draft?:Draft,id?:string) => Promise<void>) {
+function show(entry:Entry,source:string,resume:(item:Of<'learning'>) => void,
+  commit:(draft?:Draft,id?:string) => Promise<void>) {
   const {body,open} = modal(entry.learning.length ? t('explanationCount',{count:entry.learning.length}) : t('addExplanation'))
   body.classList.add('ask','learning')
   const quote = el('blockquote',entry.segments.map(s => s.quote).join(' … '))
@@ -66,7 +72,7 @@ function show(entry:Entry,source:string,commit:(draft?:Draft,id?:string) => Prom
       const block = el('section')
       const actions = line()
       if (item.source !== source) block.append(el('strong',t('changedSource')))
-      else actions.append(button(t('editExplanation'),() => edit(item)))
+      else actions.append(button(t('followUp'),() => resume(item)),button(t('editExplanation'),() => edit(item)))
       const remove = button(t('delete'),() => confirm(t('deletePermanentlyThisCannotBe')) && save(undefined,item.id))
       remove.className = 'danger'
       actions.append(remove)

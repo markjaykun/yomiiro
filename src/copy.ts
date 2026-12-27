@@ -1,4 +1,6 @@
 export const copy = {
+  followUp: { en:'Ask a follow-up', ja:'追加で質問する' },
+  includeExplanation: { en:'Include this explanation', ja:'この解説を含める' },
   addExplanation: { en:'Add explanation', ja:'解説を追加' },
   editExplanation: { en:'Edit explanation', ja:'解説を編集' },
   saveExplanation: { en:'Save explanation', ja:'解説を保存' },

@@ -64,3 +64,13 @@ test('search and learning filters are independent of review status', () => {
   expect(resolved.search({learning:'open'})).toEqual({sources:[],results:[],documentNotes:[]})
   expect(resolved.search({learning:'saved'}).results).toHaveLength(1)
 })
+
+test('a follow-up shares only one explicitly chosen explanation as inert reference text', () => {
+  const c = catalog(changeLearning(saved,key(3),source,{...draft,explanation:'Unrelated'}))
+  const ask = {prompt:'Compare',language:'en',explanationId:item.id}
+  const {text} = studyPrompt(c,new Set([key(3)]),ask)
+  expect(text).toContain('Prior explanation')
+  expect(text).toContain('private')
+  expect(text).not.toMatch(/Next step|Unrelated|canary|<img/)
+  expect(() => studyPrompt(c,new Set([key(3)]),{...ask,explanationId:key(5)})).toThrow()
+})
