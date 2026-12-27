@@ -22,7 +22,7 @@ export function showFilters(c:Catalog,filter:Filter,change:() => void,clear:() =
   const active:[HTMLElement,string,() => void][] = []
   facets.replaceChildren()
   const sites = new Set(c.documents.flatMap(d => d.link ? [new URL(d.link).host] : []))
-  function facet(field:'site'|'tag'|'status'|'document'|'kind',caption:string,options:string[][]) {
+  function facet(field:'learning'|'site'|'tag'|'status'|'document'|'kind',caption:string,options:string[][]) {
     const value = filter[field]
     if (value && !options.some(([id]) => id === value))
       options.push([value,previous.get(value) ?? caption])
@@ -36,6 +36,7 @@ export function showFilters(c:Catalog,filter:Filter,change:() => void,clear:() =
   }
   facet('tag',t('tag'),[...c.tags.values()].map(r => [r.id,r.name]))
   facet('status',t('status'),[...states,['queue',t('reviewQueue')],['detached',t('detached')]])
+  facet('learning',t('learningFilter'),[['saved',t('withExplanations')],['open',t('withQuestions')]])
   facet('kind',t('documentKind'),Object.entries(kinds))
   facet('site',t('savedSite'),[...sites].map(site => [site,site]))
   facet('document',t('document'),c.documents.map(d => [d.id,title(d)]))

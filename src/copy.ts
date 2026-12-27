@@ -1,4 +1,7 @@
 export const copy = {
+  learningFilter: { en:'Learning', ja:'学習' },
+  withExplanations: { en:'Has explanations', ja:'解説あり' },
+  withQuestions: { en:'Has remaining questions', ja:'未解決の質問あり' },
   explanation: { en:'Explanation', ja:'解説' },
   quoteDefault: { en:'Only quotes are included by default. You paste and send the prompt yourself.', ja:'初期設定では引用のみを含めます。貼り付けと送信はご自身で行ってください。' },
   opensSite: { en:'Opens {site}', ja:'開くサイト：{site}' },
