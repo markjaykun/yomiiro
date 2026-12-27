@@ -4,7 +4,7 @@ import type { Of } from '../reading/edit'
 import type { View } from '../reading/protocol'
 import { button, el, group, row, select, type Save } from './ui'
 
-export function tagEditor(view: View, save: Save) {
+export function tagEditor(view: Pick<View,'rows'|'counts'>, save: Save) {
   const palette = tags(view.rows)
   const box = group(t('manageTags'))
   const list = select(t('tag'),[['',t('newTag')], ...palette.map(tag =>

@@ -1,3 +1,6 @@
+import { read } from '../library/database'
+import { ask } from '../review/ask'
+import { catalog } from '../review/catalog'
 import { t } from '../copy'
 import { statuses, tags } from '../reading/library'
 import type { Of } from '../reading/edit'
@@ -33,6 +36,18 @@ export function recentAttached(view:View) {
 export function cards(view:View, save:Save, report:(s:string) => void, state = cardState()) {
   const box = el('div')
   box.className = 'card-sections'
+  function question(selected:Iterable<string>) {
+    const trigger = button(t('askAi'),async () => {
+      const ids = new Set(selected)
+      try {
+        const snapshot = await read()
+        if (!trigger.isConnected || trigger.closest('[inert]')) return
+        if (snapshot.revision !== view.revision) return report(t('staleQuestion'))
+        ask(catalog(snapshot.rows),snapshot.revision,ids)
+      } catch { report(t('couldntLoadTheLibrary')) }
+    })
+    return trigger
+  }
   const palette = tags(view.rows)
   const active = palette.filter(r => !r.archived)
   const items = passages(view).sort((a,b) => a.position-b.position)
@@ -131,7 +146,7 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
     save({ op:'status',ids:[...state.selected],status:bulk.value as Of<'highlight'>['status'] }))
   const count = el('small')
   count.setAttribute('role','status')
-  const bar = row(count,label(t('bulkStatus'),bulk),apply)
+  const bar = row(count,label(t('bulkStatus'),bulk),apply,question(state.selected))
   function selection() {
     bar.hidden = !state.selected.size
     count.textContent = t('selectedCount',{count:state.selected.size})
@@ -191,7 +206,7 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
     const remove = button(t('delete'),() => confirm(deletion) && save({ op:'delete',id:m.id }))
     remove.className = 'danger'
     more.append(label(t('changeTag'),choices),label(t('reviewStatus'),status),row(copy,remove))
-    card.append(row(jump,editor(m.id)),more)
+    card.append(row(jump,editor(m.id),question([m.id])),more)
     for (const n of notes.filter(n => n.highlight === m.id)) card.append(editor(m.id,n))
     section.append(card)
   }

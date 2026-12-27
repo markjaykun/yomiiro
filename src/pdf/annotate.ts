@@ -40,6 +40,7 @@ export async function annotate(
     return null
   },{signal,mount,failure:t('pdfHighlightNotSaved'),showTitle:true,avoid:document.getElementById('toolbar')!})
   signal.onabort = () => {
+    document.querySelector('dialog')?.close()
     capture.replaceChildren()
     passages.replaceChildren()
     updates.onmessage = null
@@ -136,6 +137,7 @@ export async function annotate(
     passages.replaceChildren(cards(view,async action => { await save(action) },report,state))
   }
   updates.onmessage = () => {
+    document.querySelector('dialog')?.close()
     bar.clear()
     forget()
     void draw().catch(() => {
