@@ -1,4 +1,5 @@
 export const copy = {
+  explanation: { en:'Explanation', ja:'解説' },
   quoteDefault: { en:'Only quotes are included by default. You paste and send the prompt yourself.', ja:'初期設定では引用のみを含めます。貼り付けと送信はご自身で行ってください。' },
   opensSite: { en:'Opens {site}', ja:'開くサイト：{site}' },
   ownQuestion: { en:'Ask your own question', ja:'自分で質問を書く' },

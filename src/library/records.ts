@@ -25,6 +25,8 @@ const record = z.discriminatedUnion('type', [
     quote: text.min(1), prefix: z.string().max(4096), suffix: z.string().max(4096),
     start: index, end: index, version: z.literal(1), detached: z.boolean(),
     page: z.int().positive().optional(), hint: short.optional(), wholeRun: z.boolean().optional() }),
+  z.strictObject({ ...meta, type: z.literal('learning'), document: id, highlight: id,
+    source: z.hash('sha256'), explanation: text.trim().min(1), question: z.string().max(8192).trim() }),
   z.strictObject({ ...meta, type: z.literal('note'), document: id,
     highlight: id.optional(), text }),
   z.strictObject({ ...meta, type: z.literal('snapshot'), document: id,
