@@ -54,3 +54,29 @@ await libraryTest(async page => {
   await deleteAnswer(page,true)
   console.log('PASS learning cancellation, reload, duplicate prevention, edit, filters and deletion')
 })
+
+await libraryTest(async page => {
+  await page.click('#nav-marks')
+  await page.click('article .learning-button')
+  await page.locator('dialog textarea').first().fill('Stale draft')
+  // Another view removes the passage before its change notification arrives.
+  await page.evaluate(async () => {
+    const db = await new Promise(resolve => {
+      const req = indexedDB.open('yomiiro')
+      req.onsuccess = () => resolve(req.result)
+    })
+    const tx = db.transaction(['meta','rows'],'readwrite')
+    tx.objectStore('rows').clear()
+    tx.objectStore('meta').put(crypto.randomUUID(),'revision')
+    await new Promise(resolve => { tx.oncomplete = resolve })
+    db.close()
+  })
+  await page.click('dialog .primary')
+  await page.locator('dialog [role=alert]').filter({hasText:/Couldn’t save|保存できません/}).waitFor()
+  assert.equal(await page.locator('dialog textarea').first().inputValue(),'Stale draft')
+  await page.reload()
+  await page.click('#nav-marks')
+  await page.waitForSelector('#tools:not([hidden])')
+  assert.equal(await page.locator('article .learning-button').count(),0)
+  console.log('PASS stale save cannot resurrect deleted data')
+})
