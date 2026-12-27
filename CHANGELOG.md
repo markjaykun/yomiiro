@@ -2,6 +2,22 @@
 
 Changes are listed newest first. A version in this file does not by itself indicate a published Chrome Web Store build.
 
+## 0.2.0 (2026-12-27)
+
+
+### Features
+
+* build quote-only study prompts and validate assistant homepages ([68fca30](https://github.com/markjaykun/yomiiro/commit/68fca3001293e324accfd3ecb73bf82305e76abe))
+* keep custom question drafts and add scoped preview and copy shortcuts ([3172b87](https://github.com/markjaykun/yomiiro/commit/3172b87d3698dd79329a103e7835be32ee80950b))
+* prepare private, user-controlled AI prompts from saved highlights ([6605c87](https://github.com/markjaykun/yomiiro/commit/6605c87d6ec966d3fb2a40be9f246d5f87907b34))
+* prepare questions from saved web and PDF passages ([a7e8bab](https://github.com/markjaykun/yomiiro/commit/a7e8babf7509d97f920db9ca449624b623f3220d))
+* preview and copy study questions from selected library highlights ([d5b4721](https://github.com/markjaykun/yomiiro/commit/d5b4721c2be3fefff03859cb2b16067ab8c1d074))
+
+
+### Bug Fixes
+
+* clarify the assistant destination and verify isolated tab navigation ([89a79ca](https://github.com/markjaykun/yomiiro/commit/89a79ca6536a28a30b1e45d444110c12c371e1ff))
+
 ## 0.1.5 (2026-12-24)
 
 
