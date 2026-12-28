@@ -6,6 +6,7 @@ export const copy = {
   guideKeys: { en:'With a checked highlight focused, press {keys} to ask about all checked highlights. In the editor, the same keys preview a prompt or save an explanation.', ja:'選択済みのチェックボックスにフォーカスして {keys} を押すと、選択したハイライトについて質問できます。入力欄では同じキーで質問をプレビュー、または解説を保存します。' },
   openQuestions: { en:'Open questions ({count})', ja:'未解決の質問（{count}件）' },
   resumeQuestion: { en:'Resume question', ja:'質問を続ける' },
+  reviewExplanation: { en:'Review saved explanation', ja:'保存した解説を確認' },
   followUp: { en:'Ask a follow-up', ja:'追加で質問する' },
   includeExplanation: { en:'Include this explanation', ja:'この解説を含める' },
   addExplanation: { en:'Add explanation', ja:'解説を追加' },

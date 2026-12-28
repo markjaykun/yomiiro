@@ -10,7 +10,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   const ids = new Set(selection)
   const entries = c.entries.filter(e => ids.has(e.mark.id))
   if (!ids.size || entries.length !== ids.size || dialog.open) return
-  const {body,open} = modal(t('askAi'))
+  const {body,open} = modal(t(previous ? 'followUp' : 'askAi'))
   body.classList.add('ask')
   const fields = el('div')
   const summary = el('small',t('selectedCount',{count:ids.size})+' '+t('quoteDefault'))
@@ -26,9 +26,11 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   task.placeholder = t('questionExample')
   task.oninput = () => drafts.set(template.value,task.value)
   template.onchange = () => {
+    own.hidden = template.value === 'custom'
     task.value = drafts.get(template.value) ?? choices[template.selectedIndex]!.instruction
   }
   const own = button(t('ownQuestion'),() => {
+    own.hidden = true
     template.value = 'custom'
     task.value = drafts.get('custom') ?? ''
     error.textContent = ''
@@ -45,12 +47,20 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   const include = input('checkbox')
   if (previous) {
     if (entries.length !== 1 || !entries[0]!.learning.includes(previous)) return
+    own.hidden = true
     template.value = 'custom'
     task.value = previous.question
     drafts.set('custom',previous.question)
+    const original = el('blockquote',entries[0]!.segments.map(s => s.quote).join(' … '))
+    original.className = 'follow-source'
+    original.tabIndex = 0
+    fields.prepend(original)
+    const prior = el('section')
+    prior.className = 'prior-answer'
     const detail = el('details')
-    detail.append(el('summary',t('explanation')),el('p',previous.explanation))
-    fields.append(label(t('includeExplanation'),include),detail)
+    detail.append(el('summary',t('reviewExplanation')),el('p',previous.explanation))
+    prior.append(label(t('includeExplanation'),include),detail)
+    fields.append(prior)
   }
 
   const options = el('details')
@@ -199,7 +209,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
     const primary = url ? launch : copyOnly
     primary.classList.add('primary')
     footer.replaceChildren(copyOnly,...(url ? [launch] : []),
-      button(t('changeOptions'),() => { reset(); show.focus() }),cancel)
+      button(t('changeOptions'),() => { reset(); task.focus() }),cancel)
     summary.hidden = true
     fields.hidden = true
     preview.hidden = false

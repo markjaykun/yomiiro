@@ -110,6 +110,13 @@ dialog::backdrop { background: #0b241f88; }
 }
 .ask-custom { background: transparent; color: var(--accent); border: 0; padding-inline: 4px; }
 button kbd { display: block; font: 12px/16px system-ui, sans-serif; }
-.learning blockquote { margin: 0; border-inline-start: 4px solid var(--accent); padding-inline-start: 12px; font: 18px/28px var(--quote); }
+.learning blockquote, .follow-source { margin: 0; border-inline-start: 4px solid var(--accent); padding-inline-start: 12px; font: 18px/28px var(--quote); }
 .learning section section { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); }
 .learning p, .learning blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.follow-source { white-space: pre-wrap; max-height: 6lh; overflow: auto; }
+.prior-answer { gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); }
+.prior-answer label { padding-inline: 12px; color: var(--ink); }
+.prior-answer details { border: none; border-top: 1px solid var(--line); border-radius: 0; }
+.prior-answer p { padding: 0 8px 12px; white-space: pre-wrap; }
+.ask textarea, .learning section p, .prior-answer p { font: 16px/24px system-ui, sans-serif; }
+.ask + .line { align-items: stretch; }

@@ -53,7 +53,7 @@ dialog.export { width: min(680px,100% - 32px); }
 dialog[open] { display: flex; flex-direction: column; gap: 12px; }
 dialog::backdrop { background: #0b241f88; }
 .dialog-body { overflow: auto; padding: 4px; }
-.dialog-body > :not(:last-child) { margin-bottom: 12px; }
+.dialog-body:not(.ask) > :not(:last-child) { margin-bottom: 12px; }
 .export-groups { display: grid; gap: 24px; }
 .export-group { display: grid; gap: 12px; }
 .export-group h3, .export-group p { margin: 0; }
