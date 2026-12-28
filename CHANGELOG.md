@@ -2,6 +2,13 @@
 
 Changes are listed newest first. A version in this file does not by itself indicate a published Chrome Web Store build.
 
+## 0.3.1 (2026-12-28)
+
+
+### Bug Fixes
+
+* make saved questions easier to find, review and resume ([a688811](https://github.com/markjaykun/yomiiro/commit/a6888112a72fd84df7af85ced07f0eeb04955a48))
+
 ## 0.3.0 (2026-12-28)
 
 
