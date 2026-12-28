@@ -1,3 +1,4 @@
+import { saveAnswer, deleteAnswer } from './learning-actions.mjs'
 import { exercise } from './safety-context.mjs'
 import assert from 'node:assert/strict'
 import { highlightCardSpacing, localized } from './ui-matrix.mjs'
@@ -111,6 +112,8 @@ await exercise(async ({page,root,context}) => {
     assert.equal(await persisted(),i+1)
     assert.equal(await page.locator('#highlight-paint > div').count(),1)
     if (!i) {
+      await saveAnswer(page)
+      await deleteAnswer(page)
       await page.locator('article').getByRole('button',{name:localized('Ask AI','AI に質問')}).click()
       await page.getByRole('button',{name:localized('Preview exact text','書き出す文章を確認')}).click()
       const prompt = await page.textContent('dialog pre')

@@ -25,6 +25,9 @@ export function validate(input: unknown): Row[] {
         requireValid(ids.get(row.highlight)?.type === 'highlight')
         unique(row.highlight + ':' + row.ordinal)
         break
+      case 'learning':
+        unique(JSON.stringify([row.highlight,row.source,row.explanation,row.question]))
+        // Like a passage note, an explanation must belong to the same document.
       case 'note':
         if (row.highlight) {
           const mark = ids.get(row.highlight)

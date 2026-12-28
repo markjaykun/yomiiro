@@ -1,3 +1,4 @@
+import { learningButton } from './learning-ui'
 import { ask } from './ask'
 import { t,uiLocale } from '../copy'
 import { meta } from '../reading/edit'
@@ -266,7 +267,7 @@ function results(message = '') {
       return card
     })
   } else {
-    for (const { mark,source,segments,annotations,tag,missing } of marks) cards.push(() => {
+    for (const { mark,source,segments,annotations,learning,tag,missing } of marks) cards.push(() => {
       const card = el('article')
       card.className = 'mark highlight-card'
       card.style.setProperty('--color',tag.color)
@@ -284,7 +285,8 @@ function results(message = '') {
         p.className = 'note'
         card.append(p)
       }
-      card.append(line(jump,button(t('askAi'),() => ask(c,state.revision,[mark.id]))))
+      card.append(line(jump,button(t('askAi'),() => ask(c,state.revision,[mark.id])),
+        learningButton(mark.id,state.revision,learning.length,counts)))
       return card
     })
     for (const n of documentNotes) cards.push(() => {

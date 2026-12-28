@@ -29,6 +29,7 @@ export const labels = {
 }
 export const types = {
   document: t('document'), highlight: t('highlight'),
+  learning: t('explanation'),
   snapshot: t('snapshot'), note: t('note'),
   tag: t('tag'), collection: t('collection'),
   membership: t('collectionLink'), prompt: t('prompt'),

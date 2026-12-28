@@ -1,3 +1,4 @@
+import { learningButton } from '../review/learning-ui'
 import { read } from '../library/database'
 import { ask } from '../review/ask'
 import { catalog } from '../review/catalog'
@@ -206,7 +207,8 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
     const remove = button(t('delete'),() => confirm(deletion) && save({ op:'delete',id:m.id }))
     remove.className = 'danger'
     more.append(label(t('changeTag'),choices),label(t('reviewStatus'),status),row(copy,remove))
-    card.append(row(jump,editor(m.id),question([m.id])),more)
+    card.append(row(jump,editor(m.id),question([m.id]),
+      learningButton(m.id,view.revision,view.learningCounts?.[m.id] ?? 0,report)),more)
     for (const n of notes.filter(n => n.highlight === m.id)) card.append(editor(m.id,n))
     section.append(card)
   }

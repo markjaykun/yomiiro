@@ -22,9 +22,9 @@ const safety = reading || process.argv.includes('--safety')
 const suites = safety ? ['database', 'access', 'recovery'] : ['browser']
 if (reading) {
   suites.push('surface','inline','reading','repeated','tags','pointer')
-  if (review) suites.push('snapshot','library','manage','disclosure','assistant','journey')
+  if (review) suites.push('snapshot','library','manage','disclosure','assistant','learning','journey')
   if (coverage) suites.push('local-html','embedded','pdf-sandbox','web-pdf','pdf-touch','pdf-view','pdf-reading','cross-source','manual-note')
-  if (preview) suites.push('private-preview','restart')
+  if (preview) suites.push('private-preview','restart','learning-restart')
   const hash = createHash('sha256')
   const root = 'build/safety'
   const paths = readdirSync(root,{withFileTypes:true,recursive:true})

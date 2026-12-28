@@ -46,7 +46,7 @@ export function fresh(revision:string) {
 }
 
 type Question = {
-  prompt:string, language:string, paragraph?:boolean, instructions?:boolean, notes?:Set<string>
+  prompt:string, language:string, explanationId?:string, paragraph?:boolean, instructions?:boolean, notes?:Set<string>
 }
 
 export function studyPrompt(c:Catalog, ids:Set<string>, question:Question) {
@@ -55,8 +55,10 @@ export function studyPrompt(c:Catalog, ids:Set<string>, question:Question) {
   const entries = c.entries.filter(e => ids.has(e.mark.id)).map(e => ({
     ...e, annotations:e.annotations.filter(note => notes?.has(note.id)),
   }))
+  if (question.explanationId) requireValid(entries.length === 1 &&
+    entries[0]!.learning.some(item => item.id === question.explanationId))
   return plan({...c,entries},ids,[],{
     format:'ai',scope:paragraph ? 'paragraph' : 'quote',radius:0,
-    annotations:true,instructions,prompt,language,
+    annotations:true,instructions,prompt,language,explanationId:question.explanationId,
   })
 }

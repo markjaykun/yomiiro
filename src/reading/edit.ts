@@ -42,6 +42,8 @@ export function mark(rows: Row[], document: string, tag: string, selection: Span
     }
     if (!changed) continue
     if (!remaining.length) {
+      // A replacement must never silently erase a saved explanation.
+      requireValid(!next.some(r => r.type === 'learning' && r.highlight === owner.id))
       const notes = next.filter((r): r is Of<'note'> => r.type === 'note' && r.highlight === owner.id)
       if (notes.length) displaced.push(owner.id)
       if (convert) next = next.map(r => r.type === 'note' && r.highlight === owner.id

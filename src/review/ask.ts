@@ -1,10 +1,11 @@
+import type { Of } from '../reading/edit'
 import { t } from '../copy'
 import { assistants, fresh, homepage, preferredAssistant, rememberAssistant, studyPrompt } from './assistant'
 import type { Catalog } from './catalog'
 import { templates } from './prompts'
 import { button, dialog, dropdown, el, input, label, line, modal } from './ui'
 
-export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
+export function ask(c:Catalog, revision:string, selection:Iterable<string>,previous?:Of<'learning'>) {
   const ids = new Set(selection)
   const entries = c.entries.filter(e => ids.has(e.mark.id))
   if (!ids.size || entries.length !== ids.size || dialog.open) return
@@ -39,6 +40,17 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
   const language = input('text',c.of('preferences')[0]?.responseLanguage || navigator.language)
   language.maxLength = 128
   fields.append(taskGroup,label(t('responseLanguage'),language))
+
+  const include = input('checkbox')
+  if (previous) {
+    if (entries.length !== 1 || !entries[0]!.learning.includes(previous)) return
+    template.value = 'custom'
+    task.value = previous.question
+    drafts.set('custom',previous.question)
+    const detail = el('details')
+    detail.append(el('summary',t('explanation')),el('p',previous.explanation))
+    fields.append(label(t('includeExplanation'),include),detail)
+  }
 
   const options = el('details')
   const context = input('checkbox')
@@ -148,7 +160,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>) {
     let result
     try {
       result = studyPrompt(c,ids,{prompt:task.value,language:language.value,paragraph:context.checked,
-        instructions:instructions.checked,notes})
+        instructions:instructions.checked,notes,explanationId:include.checked ? previous?.id : undefined})
     } catch {
       error.textContent = t('checkLengthOrNarrowThe')
       return

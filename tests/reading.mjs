@@ -1,3 +1,4 @@
+import { saveAnswer, deleteAnswer } from './learning-actions.mjs'
 import assert from 'node:assert/strict'
 import { exercise } from './safety-context.mjs'
 import { extensionLayoutMatrix, highlightCardSpacing, localized, longMixedText, namedAction } from './ui-matrix.mjs'
@@ -44,6 +45,8 @@ await exercise(async ({ page, context, root, sink }) => {
   await page.locator('.swatch').nth(1).click()
   await wait('article')
   await highlightCardSpacing(page)
+  await saveAnswer(page)
+  await deleteAnswer(page)
   const ask = page.getByRole('button',{name:localized('Ask AI','AI に質問'),exact:true})
   const reviewPrompt = page.getByRole('button',{name:localized('Preview exact text','書き出す文章を確認')})
   await ask.click()
