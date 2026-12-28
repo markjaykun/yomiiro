@@ -1,3 +1,4 @@
+import { onEnter, shortcut } from './shortcuts'
 import type { Of } from '../reading/edit'
 import { t } from '../copy'
 import { assistants, fresh, homepage, preferredAssistant, rememberAssistant, studyPrompt } from './assistant'
@@ -9,7 +10,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   const ids = new Set(selection)
   const entries = c.entries.filter(e => ids.has(e.mark.id))
   if (!ids.size || entries.length !== ids.size || dialog.open) return
-  const {body,open} = modal(t('askAi'))
+  const {body,open} = modal(t(previous ? 'followUp' : 'askAi'))
   body.classList.add('ask')
   const fields = el('div')
   const summary = el('small',t('selectedCount',{count:ids.size})+' '+t('quoteDefault'))
@@ -25,9 +26,11 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   task.placeholder = t('questionExample')
   task.oninput = () => drafts.set(template.value,task.value)
   template.onchange = () => {
+    own.hidden = template.value === 'custom'
     task.value = drafts.get(template.value) ?? choices[template.selectedIndex]!.instruction
   }
   const own = button(t('ownQuestion'),() => {
+    own.hidden = true
     template.value = 'custom'
     task.value = drafts.get('custom') ?? ''
     error.textContent = ''
@@ -44,12 +47,20 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   const include = input('checkbox')
   if (previous) {
     if (entries.length !== 1 || !entries[0]!.learning.includes(previous)) return
+    own.hidden = true
     template.value = 'custom'
     task.value = previous.question
     drafts.set('custom',previous.question)
+    const original = el('blockquote',entries[0]!.segments.map(s => s.quote).join(' … '))
+    original.className = 'follow-source'
+    original.tabIndex = 0
+    fields.prepend(original)
+    const prior = el('section')
+    prior.className = 'prior-answer'
     const detail = el('details')
-    detail.append(el('summary',t('explanation')),el('p',previous.explanation))
-    fields.append(label(t('includeExplanation'),include),detail)
+    detail.append(el('summary',t('reviewExplanation')),el('p',previous.explanation))
+    prior.append(label(t('includeExplanation'),include),detail)
+    fields.append(prior)
   }
 
   const options = el('details')
@@ -115,26 +126,13 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   const show = button(t('previewExactText'),review)
   show.className = 'primary'
   const footer = line(show,cancel)
-  const onMac = navigator.platform.startsWith('Mac')
-  const modifier = onMac ? 'Meta' : 'Control'
-  function shortcut(action:HTMLButtonElement,shift:boolean) {
-    const keys = (onMac ? '⌘' : 'Ctrl+') + (shift ? (onMac ? '⇧' : 'Shift+') : '') + 'Enter'
-    const hint = el('kbd',keys)
-    hint.setAttribute('aria-hidden','true')
-    action.append(hint)
-    action.setAttribute('aria-keyshortcuts',modifier+(shift ? '+Shift' : '')+'+Enter')
+  shortcut(show)
+  for (const scope of [body,footer]) {
+    onEnter(scope,() => { if (!fields.hidden) show.click() })
+    onEnter(scope,() => {
+      if (!preview.hidden) footer.querySelector<HTMLButtonElement>('.ask-copy')?.click()
+    },true)
   }
-  shortcut(show,false)
-  // Confine shortcuts to this dialog. Never open a site from a shortcut.
-  function keys(event:KeyboardEvent) {
-    if (event.defaultPrevented || event.isComposing || event.altKey ||
-        event.key !== 'Enter' || !(onMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) return
-    event.preventDefault()
-    if (event.repeat) return
-    if (!fields.hidden && !event.shiftKey) show.click()
-    else if (!preview.hidden && event.shiftKey) footer.querySelector<HTMLButtonElement>('.ask-copy')?.click()
-  }
-  body.onkeydown = footer.onkeydown = keys
   function reset() {
     error.textContent = ''
     summary.hidden = false
@@ -211,7 +209,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
     const primary = url ? launch : copyOnly
     primary.classList.add('primary')
     footer.replaceChildren(copyOnly,...(url ? [launch] : []),
-      button(t('changeOptions'),() => { reset(); show.focus() }),cancel)
+      button(t('changeOptions'),() => { reset(); task.focus() }),cancel)
     summary.hidden = true
     fields.hidden = true
     preview.hidden = false

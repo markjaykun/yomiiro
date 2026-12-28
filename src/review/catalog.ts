@@ -70,8 +70,8 @@ export function catalog(rows:Row[], detached = new Set<string>()) {
       status(filter.status,mark,missing) && status(scope.status,mark,missing))
       .sort((a,b) => (a.updated-b.updated)*(filter.oldest ? 1 : -1))
     const found = new Set(results.map(r => r.source.id))
-    const documentNotes = of('note').filter(n => !n.highlight && matches(docs.get(n.document)!) &&
-      dated(n.created) && (!filter.learning && !filter.tag && !filter.status && !scope.status || found.has(n.document)) &&
+    const documentNotes = filter.learning ? [] : of('note').filter(n => !n.highlight && matches(docs.get(n.document)!) &&
+      dated(n.created) && (!filter.tag && !filter.status && !scope.status || found.has(n.document)) &&
       (!query || fold(n.text).includes(query) || found.has(n.document)))
     const visible = new Set([...found,...documentNotes.map(n => n.document)])
     const sources = documents.filter(d => visible.has(d.id) || (!filter.learning && !filter.tag && !filter.status && !scope.status &&

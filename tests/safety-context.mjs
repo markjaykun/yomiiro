@@ -29,11 +29,26 @@ export async function exerciseRestarts(...steps) {
   } finally { await rm(profile,{recursive:true,force:true,maxRetries:3}) }
 }
 
-async function launch(test,granted,formFixture,profile,classicScrollbars = false) {
+// Keep Chrome's unpacked extension ID stable by reusing one path across restarts.
+// Only replace the disposable copy while the browser is closed.
+export async function exerciseUpgrade(previous,before,after) {
+  const scratch = await mkdtemp(join(tmpdir(),'yomiiro-upgrade-'))
+  const profile = join(scratch,'profile')
+  const extension = join(scratch,'extension')
+  try {
+    await cp(previous,extension,{recursive:true})
+    await launch(before,false,true,profile,false,extension)
+    await rm(extension,{recursive:true})
+    await cp('build/safety',extension,{recursive:true})
+    await launch(after,false,true,profile,false,extension)
+  } finally { await rm(scratch,{recursive:true,force:true,maxRetries:3}) }
+}
+
+async function launch(test,granted,formFixture,profile,classicScrollbars = false,extension = 'build/safety') {
   const sink = await startSink()
   let context, scratch, disposableProfile
   try {
-    let path = await realpath('build/safety')
+    let path = await realpath(extension)
     if (granted) {
       scratch = await mkdtemp(join(tmpdir(), 'yomiiro-safety-'))
       await cp(path, scratch, { recursive: true })

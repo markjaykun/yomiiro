@@ -1,3 +1,4 @@
+import { onEnter, shortcut } from './shortcuts'
 import { ask } from './ask'
 import { t } from '../copy'
 import { limit } from '../backup'
@@ -8,8 +9,8 @@ import { catalog, type Entry } from './catalog'
 import { changeLearning, sourceKey, type Draft } from './learning'
 import { button, dialog, el, label, line, modal } from './ui'
 
-export function learningButton(id:string,revision:string,count:number,report:(s:string) => void) {
-  const trigger = button(count ? t('explanationCount',{count}) : t('addExplanation'),async () => {
+export function learningButton(id:string,revision:string,count:number,report:(s:string) => void,resumeId?:string) {
+  const trigger = button(resumeId ? t('resumeQuestion') : count ? t('explanationCount',{count}) : t('addExplanation'),async () => {
     try {
       const snapshot = await read()
       const c = catalog(snapshot.rows)
@@ -17,6 +18,10 @@ export function learningButton(id:string,revision:string,count:number,report:(s:
       if (!entry || revision !== snapshot.revision) return report(t('staleQuestion'))
       const source = await sourceKey(entry)
       if (!trigger.isConnected || trigger.closest('[inert]') || dialog.open) return
+      if (resumeId) {
+        const item = entry.learning.find(a => a.id === resumeId && a.question)
+        if (item?.source === source) return ask(c,revision,[id],item)
+      }
       show(entry,source,item => {
         dialog.close()
         ask(c,revision,[id],item)
@@ -31,7 +36,7 @@ export function learningButton(id:string,revision:string,count:number,report:(s:
       })
     } catch { report(t('couldntLoadTheLibrary')) }
   })
-  trigger.className = 'learning-button'
+  trigger.className = resumeId ? 'resume-question primary' : 'learning-button'
   return trigger
 }
 
@@ -109,17 +114,9 @@ function show(entry:Entry,source:string,resume:(item:Of<'learning'>) => void,
       }
       void save({explanation,question},old?.id)
     })
-    const mac = navigator.platform.startsWith('Mac')
     submit.className = 'primary'
-    submit.setAttribute('aria-keyshortcuts',mac ? 'Meta+Enter' : 'Control+Enter')
-    submit.append(el('kbd',mac ? '⌘Enter' : 'Ctrl+Enter'))
-    for (const field of [answer,next]) field.onkeydown = e => {
-      if (!e.altKey && !e.shiftKey && !e.repeat && !e.isComposing && e.key === 'Enter' &&
-        (mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) {
-        e.preventDefault()
-        submit.click()
-      }
-    }
+    shortcut(submit)
+    for (const field of [answer,next]) onEnter(field,() => submit.click())
     error.textContent = ''
     area.oninput = () => { error.textContent = '' }
     area.replaceChildren(el('small',t('learningHint')),label(t('explanation'),answer),label(t('optionalQuestion'),next))

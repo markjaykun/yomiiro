@@ -3,8 +3,11 @@ import { libraryTest } from './library-context.mjs'
 import { extensionLayoutMatrix, localized } from './ui-matrix.mjs'
 import { answer, next, openSaved, saveAnswer, deleteAnswer } from './learning-actions.mjs'
 
-await libraryTest(async page => {
-  await page.click('#nav-marks')
+await libraryTest(async (page,context) => {
+  await page.click('#learn-start summary')
+  await extensionLayoutMatrix(page)
+  assert.ok(await page.isHidden('#open-questions'))
+  await page.click('#learn-start details button')
   const trigger = page.locator('article .learning-button')
   await trigger.click()
   const fields = page.locator('dialog textarea')
@@ -13,7 +16,35 @@ await libraryTest(async page => {
   await page.keyboard.press('Escape')
   await saveAnswer(page)
   await page.reload()
-  await page.click('#nav-marks')
+  await page.click('#open-questions')
+  assert.equal(await page.inputValue('#filter-learning'),'open')
+  assert.equal(await page.locator('#items article').count(),1)
+  assert.equal(await page.textContent('.pending p'),next)
+  const session = await context.newCDPSession(page)
+  const tree = async () => (await session.send('Accessibility.getFullAXTree')).nodes
+  const resume = (await tree()).find(n => n.role.value === 'button' &&
+    n.name?.value === localized('Resume question','質問を続ける'))
+  assert.equal(resume.description.value,next)
+  await page.locator('.resume-question').press('Enter')
+  await page.waitForSelector('dialog textarea:focus')
+  const nodes = await tree()
+  assert.ok(nodes.some(n => n.role.value === 'dialog' &&
+    n.name.value === localized('Ask a follow-up','追加で質問する')))
+  const opt = nodes.find(n => n.role.value === 'checkbox' &&
+    n.name.value === localized('Include this explanation','この解説を含める'))
+  assert.equal(opt.properties.find(p => p.name === 'checked').value.value,'false')
+  await session.detach()
+  assert.equal(await page.textContent('.follow-source'),'例 📚')
+  assert.ok(await page.isHidden('.ask-custom'))
+  await page.click('.prior-answer summary')
+  assert.equal(await page.textContent('.prior-answer p'),answer)
+  assert.equal(await page.locator('dialog img').count(),0)
+  await extensionLayoutMatrix(page)
+  assert.equal(await fields.first().inputValue(),next)
+  assert.equal(await page.getByLabel(localized('Include this explanation','この解説を含める')).isChecked(),false)
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.resume-question:focus')
+  await page.click('#clear-filters')
   await openSaved(page).click()
   await page.getByText(next,{exact:true}).waitFor()
   assert.ok((await page.textContent('dialog')).includes(answer))
@@ -27,6 +58,7 @@ await libraryTest(async page => {
   assert.ok(plain.includes(next))
   assert.doesNotMatch(plain,/nearby vectors|Private note|canary/)
   await page.getByRole('button',{name:localized('Change options','設定を変更')}).click()
+  assert.ok(await fields.first().evaluate(field => document.activeElement === field))
   await page.getByLabel(localized('Include this explanation','この解説を含める')).check()
   await fields.first().fill('Another question?')
   await preview.click()
@@ -79,4 +111,27 @@ await libraryTest(async page => {
   await page.waitForSelector('#tools:not([hidden])')
   assert.equal(await page.locator('article .learning-button').count(),0)
   console.log('PASS stale save cannot resurrect deleted data')
+})
+
+await libraryTest(async page => {
+  await page.click('#nav-marks')
+  await saveAnswer(page)
+  await openSaved(page).click()
+  await page.locator('dialog').getByRole('button',{name:localized('Add explanation','解説を追加')}).click()
+  const later = 'How do directions compare?'
+  await page.locator('dialog textarea').first().fill('A different answer')
+  await page.locator('dialog textarea').last().fill(later)
+  await page.click('dialog .primary')
+  await page.locator('article .learning-button').filter({hasText:'2'}).waitFor()
+  await page.click('#nav-recent')
+  await page.click('#open-questions')
+  for (const question of [next,later]) {
+    const target = page.locator('.pending').filter({hasText:question})
+    await target.locator('button').click()
+    assert.equal(await page.inputValue('dialog textarea'),question)
+    await page.click('.prior-answer summary')
+    assert.equal(await page.textContent('.prior-answer p'),question === next ? answer : 'A different answer')
+    await page.keyboard.press('Escape')
+  }
+  console.log('PASS multiple questions resume only their matching explanation')
 })

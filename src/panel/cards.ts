@@ -1,3 +1,4 @@
+import { onEnter, shortcut } from '../review/shortcuts'
 import { learningButton } from '../review/learning-ui'
 import { read } from '../library/database'
 import { ask } from '../review/ask'
@@ -147,7 +148,9 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
     save({ op:'status',ids:[...state.selected],status:bulk.value as Of<'highlight'>['status'] }))
   const count = el('small')
   count.setAttribute('role','status')
-  const bar = row(count,label(t('bulkStatus'),bulk),apply,question(state.selected))
+  const askChecked = question(state.selected)
+  shortcut(askChecked)
+  const bar = row(count,label(t('bulkStatus'),bulk),apply,askChecked)
   function selection() {
     bar.hidden = !state.selected.size
     count.textContent = t('selectedCount',{count:state.selected.size})
@@ -179,6 +182,7 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
     check.id = 'select-' + m.id
     check.type = 'checkbox'
     check.checked = state.selected.has(m.id)
+    onEnter(check,() => { if (check.checked) askChecked.click() })
     check.onchange = () => { if (check.checked) state.selected.add(m.id); else state.selected.delete(m.id); selection() }
     const status = select(t('reviewStatus'),states,m.status)
     status.id = 'status-' + m.id

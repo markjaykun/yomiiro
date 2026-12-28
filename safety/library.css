@@ -53,7 +53,7 @@ dialog.export { width: min(680px,100% - 32px); }
 dialog[open] { display: flex; flex-direction: column; gap: 12px; }
 dialog::backdrop { background: #0b241f88; }
 .dialog-body { overflow: auto; padding: 4px; }
-.dialog-body > :not(:last-child) { margin-bottom: 12px; }
+.dialog-body:not(.ask) > :not(:last-child) { margin-bottom: 12px; }
 .export-groups { display: grid; gap: 24px; }
 .export-group { display: grid; gap: 12px; }
 .export-group h3, .export-group p { margin: 0; }
@@ -77,3 +77,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow
   main { padding: 24px 16px; }
 }
 @media (width < 560px) { .review-outcomes { flex-direction: column; } }
+#learn-start { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: start; }
+#learn-start details { flex: 1 1 220px; background: var(--sheet); }
+#learn-start summary { color: var(--accent); }
+#learn-start ol { margin: 0; padding-inline: 28px 8px; }
+#learn-start li + li { margin-top: 8px; }
+#learn-start small { display: block; margin: 12px 8px; }
+#learn-start details button { margin: 0 8px 12px; }
+#open-questions { background: var(--soft); color: var(--accent); }
+.pending { border-radius: 10px; padding: 12px; background: var(--soft); }
+.pending p { margin: 0; flex: 1 1 240px; white-space: pre-wrap; }
