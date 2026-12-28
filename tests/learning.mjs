@@ -4,7 +4,10 @@ import { extensionLayoutMatrix, localized } from './ui-matrix.mjs'
 import { answer, next, openSaved, saveAnswer, deleteAnswer } from './learning-actions.mjs'
 
 await libraryTest(async page => {
-  await page.click('#nav-marks')
+  await page.click('#learn-start summary')
+  await extensionLayoutMatrix(page)
+  assert.ok(await page.isHidden('#open-questions'))
+  await page.click('#learn-start details button')
   const trigger = page.locator('article .learning-button')
   await trigger.click()
   const fields = page.locator('dialog textarea')
@@ -13,7 +16,13 @@ await libraryTest(async page => {
   await page.keyboard.press('Escape')
   await saveAnswer(page)
   await page.reload()
-  await page.click('#nav-marks')
+  await page.click('#open-questions')
+  assert.equal(await page.inputValue('#filter-learning'),'open')
+  await page.click('.resume-question')
+  assert.equal(await fields.first().inputValue(),next)
+  assert.equal(await page.getByLabel(localized('Include this explanation','この解説を含める')).isChecked(),false)
+  await page.keyboard.press('Escape')
+  await page.click('#clear-filters')
   await openSaved(page).click()
   await page.getByText(next,{exact:true}).waitFor()
   assert.ok((await page.textContent('dialog')).includes(answer))

@@ -1,4 +1,11 @@
 export const copy = {
+  learningGuide: { en:'How to learn with Ask AI', ja:'AI に質問して学ぶ方法' },
+  guideAsk: { en:'Open a highlight and choose Ask AI. Write your own question or use a template.', ja:'ハイライトから「AI に質問」を選び、自分で質問を書くかテンプレートを使います。' },
+  guideReview: { en:'Review the prompt before copying. You decide where to paste it and when to send it.', ja:'コピー前に内容を確認します。貼り付け先と送信するタイミングは自分で決めます。' },
+  guideReturn: { en:'Choose Add explanation on the same highlight. Save what helped and any remaining question locally.', ja:'同じハイライトで「解説を追加」を選び、役立った内容や未解決の質問を端末に保存します。' },
+  guideKeys: { en:'With a checked highlight focused, press {keys} to ask about all checked highlights. In the editor, the same keys preview a prompt or save an explanation.', ja:'選択済みのチェックボックスにフォーカスして {keys} を押すと、選択したハイライトについて質問できます。入力欄では同じキーで質問をプレビュー、または解説を保存します。' },
+  openQuestions: { en:'Open questions ({count})', ja:'未解決の質問（{count}件）' },
+  resumeQuestion: { en:'Resume question', ja:'質問を続ける' },
   followUp: { en:'Ask a follow-up', ja:'追加で質問する' },
   includeExplanation: { en:'Include this explanation', ja:'この解説を含める' },
   addExplanation: { en:'Add explanation', ja:'解説を追加' },

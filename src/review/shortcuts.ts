@@ -1,4 +1,5 @@
 const mac = navigator.platform.startsWith('Mac')
+export const enterKeys = mac ? '⌘ Enter' : 'Ctrl+Enter'
 const modifier = mac ? 'Meta' : 'Control'
 
 // Only bind inside the relevant extension control. Suppress held keys even

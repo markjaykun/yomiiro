@@ -1,4 +1,4 @@
-import { onEnter, shortcut } from './shortcuts'
+import { enterKeys, onEnter, shortcut } from './shortcuts'
 import { learningButton } from './learning-ui'
 import { ask } from './ask'
 import { t,uiLocale } from '../copy'
@@ -110,14 +110,24 @@ function manual() {
   open(line(save,button(t('cancel'),() => dialog.close())),note)
 }
 
-function navigate(key:Route, doc?:string, focus = true) {
+function navigate(key:Route, doc?:string, focus = true, learning?:string) {
   route = key
-  filter = doc ? {document:doc} : {}
+  filter = doc ? {document:doc} : {learning}
   query.value = ''
   updateView()
   results(reset() ? t('viewChangedSelectionCleared') : '')
   if (focus) heading.focus()
 }
+
+const start = byId('learn-start')
+const guide = el('details')
+const steps = el('ol')
+for (const step of [t('guideAsk'),t('guideReview'),t('guideReturn')]) steps.append(el('li',step))
+guide.append(el('summary',t('learningGuide')),steps,el('small',t('guideKeys',{keys:enterKeys})),
+  button(t('allHighlights'),() => navigate('marks')))
+const questions = button('',() => navigate('marks',undefined,true,'open'))
+questions.id = 'open-questions'
+start.append(guide,questions)
 
 const picker = el('select')
 const moreViews = t('moreViews')
@@ -224,6 +234,13 @@ function check(set:Set<string>,id:string,name:string) {
   return target
 }
 function results(message = '') {
+  start.hidden = route !== 'recent'
+  if (!start.hidden) {
+    let count = 0
+    for (const item of c.of('learning')) if (item.question) count++
+    questions.hidden = !count
+    questions.textContent = t('openQuestions',{count})
+  }
   review.show(route === 'queue' ? c : undefined)
   showFilters(c,filter,changeFilters,clear)
   content.replaceChildren()
@@ -293,8 +310,11 @@ function results(message = '') {
         p.className = 'note'
         card.append(p)
       }
-      card.append(line(jump,button(t('askAi'),() => ask(c,state.revision,[mark.id])),
-        learningButton(mark.id,state.revision,learning.length,counts)))
+      const controls = line(jump,button(t('askAi'),() => ask(c,state.revision,[mark.id])),
+        learningButton(mark.id,state.revision,learning.length,counts))
+      if (filter.learning === 'open' && learning.filter(item => item.question).length === 1)
+        controls.prepend(learningButton(mark.id,state.revision,learning.length,counts,true))
+      card.append(controls)
       return card
     })
     for (const n of documentNotes) cards.push(() => {
@@ -337,6 +357,7 @@ async function load() {
   preview.setAttribute('aria-disabled','true')
   if (dialog.open && dialog.classList.contains('export')) dialog.close()
   if (!state) {
+    start.hidden = true
     setAvailable(false)
     content.replaceChildren()
     notice.textContent = t('loadingLibrary')
@@ -351,6 +372,7 @@ async function load() {
     results()
   } catch {
     if (serial !== generation) return
+    start.hidden = true
     setAvailable(false)
     review.show()
     notice.textContent = t('couldntLoadTheLibrary')
