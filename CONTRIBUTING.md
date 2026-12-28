@@ -16,6 +16,8 @@ The last command validates the manifest and license notices and compares two cle
 
 For browser tests use Chrome for Testing. Set `CHROME_FLOOR_PATH` and `CHROME_STABLE_PATH` to the full executable paths for the versions in `tests/matrix.mjs`. Set `CHROME_PATH` to the stable executable and `STRICT_PROXY=1`. Run `npm run check` for the lab and `npm run test:phase5` for the preview. Never use a personal browser profile.
 
+To check an upgrade, build the candidate first. With the same disposable Chrome test setup, run `node tests/upgrade.mjs /path/to/previous/build/safety` using a trusted unpacked Yomiiro build from a previous version. The test reuses a temporary extension path and browser profile across a restart. It verifies that saved records survive unchanged and follow-ups still omit unselected notes and explanations.
+
 Run `npm run check:dependencies` for registry audits, signature checks and version checks. Explain changes to package locks, permissions, storage formats, security boundaries or third-party notices. Document remaining risks and tests you could not run.
 
 ## Checks and change history

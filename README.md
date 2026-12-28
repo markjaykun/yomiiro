@@ -21,10 +21,14 @@ Both screenshots use invented reading material.
 
 ## Ask AI
 
+New to the workflow? In **Library → Recent**, expand **How to learn with Ask AI** for a short guide. It stays in the extension and requires no sign-in.
+
 1. Choose **Ask AI** on a saved highlight in the reading panel, PDF reader or library. To ask about several passages, check them first and use **Ask AI** beside the selection controls.
 2. Choose **Ask your own question** for a blank field or edit a study template. Switching tasks keeps each draft until you close the dialog. Set the response language. The prompt starts with the selected quotes and task. You can add available paragraphs, tag instructions or individual passage notes.
 3. Choose **Clipboard only**, ChatGPT, Claude, Gemini, Perplexity or a custom HTTPS homepage. Choose **Set as default on this device** only if you want to remember the destination. Save **Clipboard only** to clear it.
 4. Choose **Preview exact text** and check the prompt. **Copy prompt** copies the text. **Copy and open** also opens the chosen site in a new tab. You decide whether to paste and submit. If copying fails, select the preview and copy it manually.
+
+With a checked highlight focused in the library, reading panel or PDF viewer, press **⌘ Enter** (**Ctrl+Enter** on Windows and Linux) to ask about all checked highlights. This opens the editor without copying or sending anything.
 
 Inside **Ask AI**, press **⌘ Enter** (Windows and Linux **Ctrl+Enter**) to preview. From the preview, **⌘ Shift Enter** (**Ctrl+Shift+Enter**) copies without opening a site. Enter adds a line in the question. Escape closes the dialog.
 
@@ -35,6 +39,8 @@ Inside **Ask AI**, press **⌘ Enter** (Windows and Linux **Ctrl+Enter**) to pre
 3. Choose **Ask a follow-up**. Edit the question or write a new one. Check **Include this explanation** only if you want to share that answer. Review the exact prompt before copying. You can switch assistants without reopening the old chat.
 
 If a selection changes, earlier explanations remain readable and are marked as belonging to the earlier selection. To avoid losing them, Yomiiro blocks highlighting over the entire passage. Change its tag instead. Deleting the passage also deletes its explanations. Use this version or later to restore encrypted backups containing explanations.
+
+To pick up where you left off, choose **Recent → Open questions**. Use **Resume question** beside the question you want. Review the quote and edit your draft. Expanding **Review saved explanation** only displays it. **Include this explanation** is a separate choice that starts unchecked.
 
 ## Reading PDFs
 
@@ -62,6 +68,8 @@ Start with the [local build and tests](CONTRIBUTING.md), read our [community sta
 
 ### AI に質問
 
+ライブラリの「最近の文書」の **AI に質問して学ぶ方法** で手順を確認できます。ライブラリ、読書パネル、PDF リーダーでは、選択済みのハイライトのチェックボックスにフォーカスして **⌘ Enter**（Windows と Linux は **Ctrl+Enter**）を押すと、選択したハイライトについて質問できます。自動でコピーや送信はされません。
+
 読書パネル、PDF リーダー、ライブラリで保存済みのハイライトから **AI に質問** を選びます。複数選択もできます。質問やテンプレート、回答言語を指定し、必要な場合だけ段落、タグの学習指示、個別のメモを追加します。
 
 **自分で質問を書く** で自由に質問できます。テンプレートを切り替えても、閉じるまで下書きは残ります。**⌘ Enter** でプレビュー、プレビューで **⌘ Shift Enter** を押すとサイトを開かずにコピーできます。Windows と Linux では ⌘ の代わりに Ctrl を使います。質問欄では Enter で改行し、Esc で閉じます。
@@ -75,6 +83,8 @@ Start with the [local build and tests](CONTRIBUTING.md), read our [community sta
 ライブラリの絞り込みで **学習** から **未解決の質問あり** または **解説あり** を選びます。**解説** を開くと編集・削除できます。解決したら質問欄を空にします。**追加で質問する** で質問を書き換え、必要な場合だけ **この解説を含める** を選びます。コピーする前に内容を確認してください。
 
 選択範囲が変わると、以前の解説には変更前のものと表示されます。解説があるハイライト全体への上書きはできません。色を変えるにはタグを変更します。ハイライトを削除すると解説も削除されます。解説を含む暗号化バックアップはこのバージョン以降で復元してください。
+
+「最近の文書」の **未解決の質問** を開き、該当する質問の **質問を続ける** を選びます。引用を確認し、質問を編集できます。**保存した解説を確認** は表示のみです。解説も共有する場合は **この解説を含める** を選んでください。初期状態ではオフです。
 
 ### 試してみる
 
