@@ -3,7 +3,7 @@ import { libraryTest } from './library-context.mjs'
 import { extensionLayoutMatrix, localized } from './ui-matrix.mjs'
 import { answer, next, openSaved, saveAnswer, deleteAnswer } from './learning-actions.mjs'
 
-await libraryTest(async page => {
+await libraryTest(async (page,context) => {
   await page.click('#learn-start summary')
   await extensionLayoutMatrix(page)
   assert.ok(await page.isHidden('#open-questions'))
@@ -20,7 +20,20 @@ await libraryTest(async page => {
   assert.equal(await page.inputValue('#filter-learning'),'open')
   assert.equal(await page.locator('#items article').count(),1)
   assert.equal(await page.textContent('.pending p'),next)
-  await page.click('.resume-question')
+  const session = await context.newCDPSession(page)
+  const tree = async () => (await session.send('Accessibility.getFullAXTree')).nodes
+  const resume = (await tree()).find(n => n.role.value === 'button' &&
+    n.name?.value === localized('Resume question','質問を続ける'))
+  assert.equal(resume.description.value,next)
+  await page.locator('.resume-question').press('Enter')
+  await page.waitForSelector('dialog textarea:focus')
+  const nodes = await tree()
+  assert.ok(nodes.some(n => n.role.value === 'dialog' &&
+    n.name.value === localized('Ask a follow-up','追加で質問する')))
+  const opt = nodes.find(n => n.role.value === 'checkbox' &&
+    n.name.value === localized('Include this explanation','この解説を含める'))
+  assert.equal(opt.properties.find(p => p.name === 'checked').value.value,'false')
+  await session.detach()
   assert.equal(await page.textContent('.follow-source'),'例 📚')
   assert.ok(await page.isHidden('.ask-custom'))
   await page.click('.prior-answer summary')
@@ -30,6 +43,7 @@ await libraryTest(async page => {
   assert.equal(await fields.first().inputValue(),next)
   assert.equal(await page.getByLabel(localized('Include this explanation','この解説を含める')).isChecked(),false)
   await page.keyboard.press('Escape')
+  await page.waitForSelector('.resume-question:focus')
   await page.click('#clear-filters')
   await openSaved(page).click()
   await page.getByText(next,{exact:true}).waitFor()
