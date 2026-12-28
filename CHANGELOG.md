@@ -2,6 +2,17 @@
 
 Changes are listed newest first. A version in this file does not by itself indicate a published Chrome Web Store build.
 
+## 0.3.0 (2026-12-28)
+
+
+### Features
+
+* bind local explanations to saved passages and preserve them in encrypted backups ([d4a2240](https://github.com/markjaykun/yomiiro/commit/d4a224028b677c3eeeaf563dee7fdc31cb05205f))
+* resume an editable question with opt-in sharing of one prior explanation ([bc377e3](https://github.com/markjaykun/yomiiro/commit/bc377e34232d26402e409926fab4e091b502cb4c))
+* save and review explanations from library, web and PDF highlights ([d188cb7](https://github.com/markjaykun/yomiiro/commit/d188cb76c91d0e0ad23759c54b687a040af9b5da))
+* save explanations and resume learning from a highlighted passage ([8b4ef4b](https://github.com/markjaykun/yomiiro/commit/8b4ef4bc1bc024321610e2883ee1da2db9faab4b))
+* search explanations and filter remaining questions independently of review status ([2ced9f4](https://github.com/markjaykun/yomiiro/commit/2ced9f405fc04334552b7305425f7d6e958aeb56))
+
 ## 0.2.0 (2026-12-27)
 
 
