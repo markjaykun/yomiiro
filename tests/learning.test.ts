@@ -58,6 +58,9 @@ test('encrypted restore preserves multiple answers and repeated restore is idemp
 test('search and learning filters are independent of review status', () => {
   const c = catalog(saved)
   expect(c.search({learning:'open',status:'reviewing',query:'NEXT STEP'}).results).toHaveLength(1)
+  expect(c.search({learning:'open'}).documentNotes).toHaveLength(0)
+  expect(c.search({learning:'saved'}).documentNotes).toHaveLength(0)
+  expect(c.search().documentNotes).toHaveLength(1)
   expect(c.search({learning:'saved',query:'img'}).results).toHaveLength(1)
   expect(c.search({learning:'open',status:'understood'}).results).toHaveLength(0)
   const resolved = catalog(changeLearning(saved,key(3),source,{...draft,question:''},item.id))

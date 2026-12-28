@@ -312,8 +312,16 @@ function results(message = '') {
       }
       const controls = line(jump,button(t('askAi'),() => ask(c,state.revision,[mark.id])),
         learningButton(mark.id,state.revision,learning.length,counts))
-      if (filter.learning === 'open' && learning.filter(item => item.question).length === 1)
-        controls.prepend(learningButton(mark.id,state.revision,learning.length,counts,true))
+      if (filter.learning === 'open') for (const item of learning) {
+        if (!item.question) continue
+        const text = el('p',item.question)
+        text.id = 'pending-'+item.id
+        const resume = learningButton(mark.id,state.revision,learning.length,counts,item.id)
+        resume.setAttribute('aria-describedby',text.id)
+        const pending = line(text,resume)
+        pending.classList.add('pending')
+        card.append(pending)
+      }
       card.append(controls)
       return card
     })

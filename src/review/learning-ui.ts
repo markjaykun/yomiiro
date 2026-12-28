@@ -9,8 +9,8 @@ import { catalog, type Entry } from './catalog'
 import { changeLearning, sourceKey, type Draft } from './learning'
 import { button, dialog, el, label, line, modal } from './ui'
 
-export function learningButton(id:string,revision:string,count:number,report:(s:string) => void,resumeOnly = false) {
-  const trigger = button(resumeOnly ? t('resumeQuestion') : count ? t('explanationCount',{count}) : t('addExplanation'),async () => {
+export function learningButton(id:string,revision:string,count:number,report:(s:string) => void,resumeId?:string) {
+  const trigger = button(resumeId ? t('resumeQuestion') : count ? t('explanationCount',{count}) : t('addExplanation'),async () => {
     try {
       const snapshot = await read()
       const c = catalog(snapshot.rows)
@@ -18,9 +18,10 @@ export function learningButton(id:string,revision:string,count:number,report:(s:
       if (!entry || revision !== snapshot.revision) return report(t('staleQuestion'))
       const source = await sourceKey(entry)
       if (!trigger.isConnected || trigger.closest('[inert]') || dialog.open) return
-      const pending = entry.learning.filter(a => a.question)
-      if (resumeOnly && pending.length === 1 && pending[0]!.source === source)
-        return ask(c,revision,[id],pending[0])
+      if (resumeId) {
+        const item = entry.learning.find(a => a.id === resumeId && a.question)
+        if (item?.source === source) return ask(c,revision,[id],item)
+      }
       show(entry,source,item => {
         dialog.close()
         ask(c,revision,[id],item)
@@ -35,7 +36,7 @@ export function learningButton(id:string,revision:string,count:number,report:(s:
       })
     } catch { report(t('couldntLoadTheLibrary')) }
   })
-  trigger.className = resumeOnly ? 'resume-question primary' : 'learning-button'
+  trigger.className = resumeId ? 'resume-question primary' : 'learning-button'
   return trigger
 }
 

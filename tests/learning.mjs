@@ -18,6 +18,8 @@ await libraryTest(async page => {
   await page.reload()
   await page.click('#open-questions')
   assert.equal(await page.inputValue('#filter-learning'),'open')
+  assert.equal(await page.locator('#items article').count(),1)
+  assert.equal(await page.textContent('.pending p'),next)
   await page.click('.resume-question')
   assert.equal(await page.textContent('.follow-source'),'例 📚')
   assert.ok(await page.isHidden('.ask-custom'))
@@ -95,4 +97,27 @@ await libraryTest(async page => {
   await page.waitForSelector('#tools:not([hidden])')
   assert.equal(await page.locator('article .learning-button').count(),0)
   console.log('PASS stale save cannot resurrect deleted data')
+})
+
+await libraryTest(async page => {
+  await page.click('#nav-marks')
+  await saveAnswer(page)
+  await openSaved(page).click()
+  await page.locator('dialog').getByRole('button',{name:localized('Add explanation','解説を追加')}).click()
+  const later = 'How do directions compare?'
+  await page.locator('dialog textarea').first().fill('A different answer')
+  await page.locator('dialog textarea').last().fill(later)
+  await page.click('dialog .primary')
+  await page.locator('article .learning-button').filter({hasText:'2'}).waitFor()
+  await page.click('#nav-recent')
+  await page.click('#open-questions')
+  for (const question of [next,later]) {
+    const target = page.locator('.pending').filter({hasText:question})
+    await target.locator('button').click()
+    assert.equal(await page.inputValue('dialog textarea'),question)
+    await page.click('.prior-answer summary')
+    assert.equal(await page.textContent('.prior-answer p'),question === next ? answer : 'A different answer')
+    await page.keyboard.press('Escape')
+  }
+  console.log('PASS multiple questions resume only their matching explanation')
 })

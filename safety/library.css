@@ -85,3 +85,5 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow
 #learn-start small { display: block; margin: 12px 8px; }
 #learn-start details button { margin: 0 8px 12px; }
 #open-questions { background: var(--soft); color: var(--accent); }
+.pending { border-radius: 10px; padding: 12px; background: var(--soft); }
+.pending p { margin: 0; flex: 1 1 240px; white-space: pre-wrap; }
