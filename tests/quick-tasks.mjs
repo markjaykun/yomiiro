@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import { libraryTest } from './library-context.mjs'
+import { localized } from './ui-matrix.mjs'
+
+await libraryTest(async page => {
+  const action = (en,ja) => page.getByRole('button',{name:localized(en,ja),exact:true})
+  const open = async () => {
+    await page.click('#nav-marks')
+    await action('Ask AI','AI に質問').click()
+  }
+  const stored = () => page.evaluate(() => new Promise(resolve => {
+    const db = indexedDB.open('yomiiro')
+    db.onsuccess = () => {
+      const read = db.result.transaction('device').objectStore('device').get('study.tasks')
+      read.onsuccess = () => resolve(read.result)
+      db.result.close()
+    }
+  }))
+  await page.evaluate(() => {
+    window.copies = []
+    Object.defineProperty(navigator.clipboard,'writeText',{value:async text => window.copies.push(text)})
+  })
+  await open()
+  const toggle = action('Task shortcuts','タスクのショートカット')
+  const slot = page.locator('.ask section select')
+  const recent = page.locator('.ask section input')
+  const template = page.locator('dialog select').first()
+  const task = page.locator('dialog textarea')
+  await toggle.click()
+  await slot.selectOption('1')
+  const pinned = page.locator('[aria-keyshortcuts="Alt+Shift+1"]')
+  await pinned.waitFor()
+  assert.equal(await recent.isChecked(),false)
+  await recent.check()
+  await task.fill('Edited instruction')
+  await template.selectOption('0')
+  await task.fill('Synthetic draft')
+  await task.dispatchEvent('keydown',{code:'Digit1',altKey:true,shiftKey:true,isComposing:true})
+  assert.equal(await task.inputValue(),'Synthetic draft')
+  await task.press('Alt+Shift+Digit1')
+  assert.equal(await task.inputValue(),'Edited instruction')
+  await template.selectOption('0')
+  await action('Preview exact text','書き出す文章を確認').click()
+  await page.keyboard.press('Alt+Shift+Digit1')
+  assert.match(await page.textContent('dialog pre'),/Synthetic draft/)
+  assert.deepEqual(await page.evaluate(() => window.copies),[])
+  assert.deepEqual((await stored()).recent,[])
+  await page.click('.ask-copy')
+  await page.waitForFunction(() => window.copies.length === 1)
+  await action('Change options','設定を変更').click()
+  const last = page.locator('.quick-tasks button:not([aria-keyshortcuts])')
+  await last.waitFor()
+  assert.deepEqual(await stored(),{pins:['explain',null,null],recent:['0']})
+  await page.reload()
+  await open()
+  await last.click()
+  assert.equal(await template.inputValue(),'0')
+  assert.notEqual(await task.inputValue(),'Synthetic draft')
+  await pinned.click()
+  await toggle.click()
+  await recent.uncheck()
+  await last.waitFor({state:'detached'})
+  await slot.selectOption('0')
+  await pinned.waitFor({state:'detached'})
+  assert.equal(await stored(),undefined)
+})

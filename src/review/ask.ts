@@ -5,6 +5,7 @@ import { assistants, fresh, homepage, preferredAssistant, rememberAssistant, stu
 import type { Catalog } from './catalog'
 import { rememberBatch } from './batch-store'
 import { batchLimit, prepareBatch, type Batch } from './batch'
+import { quickTasks } from './quick-tasks'
 import { templates } from './prompts'
 import { button, dialog, dropdown, el, input, label, line, modal } from './ui'
 
@@ -28,22 +29,23 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   const drafts = new Map<string,string>()
   task.placeholder = t('questionExample')
   task.oninput = () => drafts.set(template.value,task.value)
-  template.onchange = () => {
-    own.hidden = template.value === 'custom'
-    task.value = drafts.get(template.value) ?? choices[template.selectedIndex]!.instruction
-  }
-  const own = button(t('ownQuestion'),() => {
+  function choose(id:string,focus = true) {
     generation++
-    own.hidden = true
-    template.value = 'custom'
-    task.value = drafts.get('custom') ?? ''
+    template.value = id
+    own.hidden = id === 'custom'
+    task.value = drafts.get(id) ?? choices[template.selectedIndex]!.instruction
     error.textContent = ''
-    task.focus()
-  })
+    quick.refresh()
+    if (focus) task.focus()
+  }
+  template.onchange = () => choose(template.value,false)
+  const own = button(t('ownQuestion'),() => choose('custom'))
+  const quick = quickTasks(template,choose)
+  fields.prepend(quick.shortcuts)
   own.className = 'ask-custom'
   const question = label(t('yourQuestion'),task)
   const taskGroup = el('div')
-  taskGroup.append(question,own)
+  taskGroup.append(question,line(own,quick.toggle),quick.settings)
   const language = input('text',c.of('preferences')[0]?.responseLanguage || navigator.language)
   language.maxLength = 128
   fields.append(taskGroup,label(t('responseLanguage'),language))
@@ -93,6 +95,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   custom.maxLength = 512
   custom.autocomplete = 'off'
   custom.placeholder = 'https://example.org'
+  custom.oninput = () => { status.textContent = '' }
   const site = label(t('assistantHomepage'),custom)
   site.hidden = true
   const status = el('small')
@@ -116,6 +119,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   }
   void preferredAssistant().then(saved => {
     if (!saved || touched || fields.hidden || !fields.isConnected) return
+    status.textContent = t('deviceDefault')
     destination.value = assistants.some(([,url]) => url === saved) ? saved : 'custom'
     if (destination.value === 'custom') {
       site.hidden = false
@@ -138,6 +142,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   const footer = line(show,cancel)
   shortcut(show)
   for (const scope of [body,footer]) {
+    scope.addEventListener('keydown',event => { if (!fields.hidden) quick.keydown(event) })
     onEnter(scope,() => { if (!fields.hidden) show.click() })
     onEnter(scope,() => {
       if (!preview.hidden) footer.querySelector<HTMLButtonElement>('.ask-copy')?.click()
@@ -186,6 +191,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
       return
     }
     const {text,count,tokens} = result
+    const taskId = template.value
     const display = el('pre',text)
     display.tabIndex = 0
     const heading = el('h3',url ? t('opensSite',{site:url}) : t('copyOnly'))
@@ -217,6 +223,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
         }
         if (!current()) return
         await navigator.clipboard.writeText(text)
+        quick.copied(taskId)
         if (batch) {
           try { await rememberBatch(batch,revision) }
           catch { message.textContent = t('copiedWithoutMapping'); return }
