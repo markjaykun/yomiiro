@@ -6,7 +6,8 @@ import { organize, type Edit } from './organize'
 import type { Catalog } from './catalog'
 import { button, dialog, dropdown, el, input, label, line, modal, select, states } from './ui'
 
-export type Commit = (build:(rows:Row[]) => Row[], onError?:() => void) => Promise<boolean>
+export type Commit = (build:(rows:Row[]) => Row[], onError?:() => void,
+  checkDevice?:(store:IDBObjectStore) => void) => Promise<boolean>
 export function tools(catalog:() => Catalog,captureCommit:() => Commit) {
   const close = () => button(t('close'),() => dialog.close())
   const collections = button(t('collections'),() => {
