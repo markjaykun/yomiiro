@@ -1,5 +1,6 @@
 import { enterKeys, onEnter, shortcut } from './shortcuts'
 import { learningButton } from './learning-ui'
+import { importResponse } from './batch-ui'
 import { ask } from './ask'
 import { t,uiLocale } from '../copy'
 import { meta } from '../reading/edit'
@@ -56,12 +57,12 @@ query.id = 'library-search'
 query.oninput = () => { filter.query = query.value; changeFilters() }
 byId('search').append(label(searchLabel,query))
 
-function saveRows(revision:string,rows:Row[]) {
+function saveRows(revision:string,rows:Row[],checkDevice?:(store:IDBObjectStore) => void) {
   if (new TextEncoder().encode(serialize(rows)).length > limit) throw Error()
-  return replace(revision,rows)
+  return replace(revision,rows,undefined,false,checkDevice)
 }
 
-const captureCommit = (before = state):Commit => async (build,onError) => {
+const captureCommit = (before = state):Commit => async (build,onError,checkDevice) => {
   if (saving) return false
   const modalBody = dialog.querySelector('.dialog-body')
   const buttons = dialog.open ? [...dialog.querySelectorAll('button:not(:disabled)')] : []
@@ -69,7 +70,7 @@ const captureCommit = (before = state):Commit => async (build,onError) => {
   dialog.setAttribute('aria-busy','true')
   buttons.forEach(b => { b.setAttribute('aria-disabled','true') })
   try {
-    await saveRows(before.revision,build(before.rows))
+    await saveRows(before.revision,build(before.rows),checkDevice)
     if (dialog.open && modalBody?.isConnected) dialog.close()
     channels.postMessage('changed')
     await load()
@@ -166,7 +167,11 @@ const askMatches = button(t('askMatches'),() => {
   if (!loading && resultIds.length) ask(c,state.revision,[...resultIds])
 })
 askMatches.id = 'ask-matches'
-byId('tools').append(create,preview,askMatches)
+const importAI = button(t('importAiResponse'),() => {
+  if (!loading) importResponse(c,captureCommit())
+})
+importAI.id = 'import-ai-response'
+byId('tools').append(create,preview,askMatches,importAI)
 let resultIds:string[] = []
 const review = dailyReview(readLocal,async (revision,rows) => {
   await saveRows(revision,rows)
