@@ -1,4 +1,9 @@
 export const copy = {
+  askMatches: { en:'Ask about matching highlights', ja:'該当するハイライトについて質問' },
+  askMatchesCount: { en:'Ask about matching highlights ({count})', ja:'該当するハイライトについて質問（{count}件）' },
+  askCollectionMatches: { en:'Ask about collection matches incl. subcollections ({count})', ja:'コレクションと子コレクションの該当項目について質問（{count}件）' },
+  askCheckedDocuments: { en:'Ask about matching highlights in selected documents', ja:'選択した文書の該当ハイライトについて質問' },
+  askDocumentMatches: { en:'Ask about document matches ({count})', ja:'文書の該当ハイライトについて質問（{count}件）' },
   learningGuide: { en:'How to learn with Ask AI', ja:'AI に質問して学ぶ方法' },
   guideAsk: { en:'Open a highlight and choose Ask AI. Write your own question or use a template.', ja:'ハイライトから「AI に質問」を選び、自分で質問を書くかテンプレートを使います。' },
   guideReview: { en:'Review the prompt before copying. You decide where to paste it and when to send it.', ja:'コピー前に内容を確認します。貼り付け先と送信するタイミングは自分で決めます。' },

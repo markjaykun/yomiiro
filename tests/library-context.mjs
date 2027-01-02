@@ -17,7 +17,8 @@ export function libraryTest(test,fixtureRows = () => {}) {
     await page.fill('#unlock',password)
     await page.click('#inspect')
     await page.click('#apply')
-    await page.waitForFunction(()=>document.querySelector('#records').options.length===12)
+    await page.waitForFunction(n => document.querySelector('#records').options.length === n,
+      rows.filter(row => row.type !== 'segment').length)
     await page.goto(root+'access.html')
     const [view] = await Promise.all([context.waitForEvent('page'),page.locator('#footer button').first().click()])
     await view.waitForURL(root+'library.html')
