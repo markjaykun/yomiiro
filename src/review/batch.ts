@@ -29,7 +29,11 @@ export async function prepareBatch(c:Catalog, ids:Set<string>):Promise<Batch> {
 }
 export function parseResponse(text:string):Response {
   requireValid(text.length <= 1_048_576)
-  const value = JSON.parse(text)
+  // Unwrap only one complete Markdown block. Never guess where an answer starts.
+  const trimmed = text.trim()
+  const fence = /^(\x60{3}|~~~)(?:json)?[ \t]*\r?\n/i.exec(trimmed)
+  if (fence) requireValid(trimmed.endsWith('\n'+fence[1]))
+  const value = JSON.parse(fence ? trimmed.slice(fence[0].length,-3) : trimmed)
   // Reject excessive arrays before constructing per-item validation errors.
   requireValid(Array.isArray(value?.results) && value.results.length <= batchLimit)
   const parsed = result.parse(value)

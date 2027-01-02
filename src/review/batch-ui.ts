@@ -28,8 +28,15 @@ export function importResponse(c:Catalog,commit:Commit) {
     const generation = ++run
     error.textContent = ''
     list.replaceChildren()
+    let response
+    try { response = parseResponse(source.value) }
+    catch {
+      source.setAttribute('aria-invalid','true')
+      error.textContent = t('invalidJsonReply')
+      source.focus()
+      return
+    }
     try {
-      const response = parseResponse(source.value)
       const matches = await matchResponse(c,await readBatches(),response)
       if (generation !== run || !dialog.open || !body.isConnected) return
       const checked = new Set<number>()
@@ -39,10 +46,12 @@ export function importResponse(c:Catalog,commit:Commit) {
           () => { error.textContent = t('batchImportFailed') },requireBatch(response.sessionRef))
       })
       save.disabled = true
+      shortcut(save)
       save.className = 'primary'
       for (const [i,match] of matches.entries()) {
         const card = el('section')
         const box = input('checkbox')
+        onEnter(box,() => save.click())
         box.disabled = !match.available || match.duplicate
         box.onchange = () => {
           if (box.checked) checked.add(i); else checked.delete(i)
@@ -75,6 +84,7 @@ export function importResponse(c:Catalog,commit:Commit) {
   function reset() {
     run++
     error.textContent = ''
+    source.removeAttribute('aria-invalid')
     intro.hidden = false
     list.hidden = true
     list.replaceChildren()
@@ -83,7 +93,7 @@ export function importResponse(c:Catalog,commit:Commit) {
   }
   shortcut(inspect)
   onEnter(source,() => inspect.click())
-  source.oninput = () => { run++; error.textContent = '' }
+  source.oninput = () => { source.removeAttribute('aria-invalid'); run++; error.textContent = '' }
   footer.append(inspect,clear,cancel)
   open(footer,source,true)
 }

@@ -24,6 +24,19 @@ test('batch prompt uses temporary refs, without metadata or local identifiers', 
   expect(studyPrompt(c,ids,{prompt:'Explain',language:'en'}).text).not.toContain('Reference:')
 })
 
+test('accepts a single complete fenced response with no surrounding prose', () => {
+  const json = JSON.stringify(sampleResponse)
+  const ticks = String.fromCharCode(96).repeat(3)
+  for (const fence of [ticks,'~~~']) {
+    const block = fence+'JSON  \r\n'+json+'\r\n'+fence
+    expect(parseResponse(' \uFEFF'+block+' ')).toEqual(response())
+    expect(parseResponse(fence+'\n'+json+'\n'+fence)).toEqual(response())
+    for (const bad of [block+block,'intro\n'+block,block+'\nextra',block.slice(0,-1),
+      block.replace('JSON','js'),block.replace('H001','BAD'),block.replace(json,json+json),
+      block.replace(json,' '.repeat(1048576)+json)]) expect(() => parseResponse(bad)).toThrow()
+  }
+})
+
 test('strict parser rejects injection fields, duplicate refs, oversize and invalid formats', () => {
   for (const value of [
     {...sampleResponse,schemaVersion:2},
