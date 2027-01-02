@@ -12,6 +12,7 @@ export const copy = {
   batchImportFailed: { en:'Nothing saved. Check library size and review the response again. References may have been cleared or expired.', ja:'保存されませんでした。容量を確認して回答を再確認してください。参照が削除されたか期限切れの可能性があります。' },
   batchSaveFailed: { en:'Could not save or clear the local reference mapping. Try again.', ja:'端末内の参照対応を保存または削除できませんでした。再試行してください。' },
   importFromLibrary: { en:'Open the library and choose Import AI response.', ja:'ライブラリで「AI 回答を取り込む」を選んでください。' },
+  askLatest: { en:'Ask about latest highlight', ja:'直近のハイライトについて質問' },
   importAiResponse: { en:'Import AI response', ja:'AI 回答を取り込む' },
   importHint: { en:'Paste the full JSON reply, with or without a Markdown code block. Review each quote and answer before choosing what to save. Nothing is sent automatically.', ja:'JSON 回答全体を貼り付けます。Markdown のコードブロックも使えます。引用と回答を確認し、保存する項目を選んでください。自動送信はありません。' },
   responseJson: { en:'Response JSON', ja:'回答 JSON' },

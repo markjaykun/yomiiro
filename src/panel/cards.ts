@@ -35,21 +35,41 @@ export function recentAttached(view:View) {
     b.mark.updated-a.mark.updated || a.mark.id.localeCompare(b.mark.id))[0]?.mark.id
 }
 
+function question(view:View, report:(s:string) => void, selected:Iterable<string>, caption = t('askAi')) {
+  const trigger = button(caption,async () => {
+    const ids = new Set(selected)
+    try {
+      const snapshot = await read()
+      if (!trigger.isConnected || trigger.closest('[inert]')) return
+      if (snapshot.revision !== view.revision) return report(t('staleQuestion'))
+      ask(catalog(snapshot.rows),snapshot.revision,ids)
+    } catch { report(t('couldntLoadTheLibrary')) }
+  })
+  return trigger
+}
+
+export function studyActions(view:View,report:(s:string) => void) {
+  const latest = passages(view).filter(item => item.attached)
+    .sort((a,b) => b.mark.created-a.mark.created || a.mark.id.localeCompare(b.mark.id))[0]
+  const actions = row()
+  if (latest) {
+    const ask = question(view,report,[latest.mark.id],t('askLatest'))
+    ask.id = 'ask-latest'
+    ask.setAttribute('aria-describedby','quote-'+latest.mark.id)
+    actions.append(ask)
+  }
+  if (latest || view.rows.some(r => r.type === 'highlight')) {
+    actions.append(button(t('importAiResponse'),async () => {
+      try { await chrome.tabs.create({url:'library.html#import'}) }
+      catch { report(t('importFromLibrary')) }
+    }))
+  }
+  return actions
+}
+
 export function cards(view:View, save:Save, report:(s:string) => void, state = cardState()) {
   const box = el('div')
   box.className = 'card-sections'
-  function question(selected:Iterable<string>) {
-    const trigger = button(t('askAi'),async () => {
-      const ids = new Set(selected)
-      try {
-        const snapshot = await read()
-        if (!trigger.isConnected || trigger.closest('[inert]')) return
-        if (snapshot.revision !== view.revision) return report(t('staleQuestion'))
-        ask(catalog(snapshot.rows),snapshot.revision,ids)
-      } catch { report(t('couldntLoadTheLibrary')) }
-    })
-    return trigger
-  }
   const palette = tags(view.rows)
   const active = palette.filter(r => !r.archived)
   const items = passages(view).sort((a,b) => a.position-b.position)
@@ -148,7 +168,7 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
     save({ op:'status',ids:[...state.selected],status:bulk.value as Of<'highlight'>['status'] }))
   const count = el('small')
   count.setAttribute('role','status')
-  const askChecked = question(state.selected)
+  const askChecked = question(view,report,state.selected)
   shortcut(askChecked)
   const bar = row(count,label(t('bulkStatus'),bulk),apply,askChecked)
   function selection() {
@@ -211,7 +231,7 @@ export function cards(view:View, save:Save, report:(s:string) => void, state = c
     const remove = button(t('delete'),() => confirm(deletion) && save({ op:'delete',id:m.id }))
     remove.className = 'danger'
     more.append(label(t('changeTag'),choices),label(t('reviewStatus'),status),row(copy,remove))
-    card.append(row(jump,editor(m.id),question([m.id]),
+    card.append(row(jump,editor(m.id),question(view,report,[m.id]),
       learningButton(m.id,view.revision,view.learningCounts?.[m.id] ?? 0,report)),more)
     for (const n of notes.filter(n => n.highlight === m.id)) card.append(editor(m.id,n))
     section.append(card)

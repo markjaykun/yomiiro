@@ -114,7 +114,7 @@ await exercise(async ({page,root,context}) => {
     if (!i) {
       await saveAnswer(page)
       await deleteAnswer(page)
-      await page.locator('article').getByRole('button',{name:localized('Ask AI','AI に質問')}).click()
+      await page.click('#ask-latest')
       await page.getByRole('button',{name:localized('Preview exact text','書き出す文章を確認')}).click()
       const prompt = await page.textContent('dialog pre')
       assert.equal(prompt.match(/Example/g)?.length,1)

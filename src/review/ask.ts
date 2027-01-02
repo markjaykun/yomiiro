@@ -49,16 +49,18 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   fields.append(taskGroup,label(t('responseLanguage'),language))
 
   const include = input('checkbox')
+  if (entries.length === 1) {
+    const quote = el('blockquote',entries[0]!.segments.map(s => s.quote).join(' … '))
+    quote.className = 'follow-source'
+    quote.tabIndex = 0
+    fields.prepend(quote)
+  }
   if (previous) {
     if (entries.length !== 1 || !entries[0]!.learning.includes(previous)) return
     own.hidden = true
     template.value = 'custom'
     task.value = previous.question
     drafts.set('custom',previous.question)
-    const original = el('blockquote',entries[0]!.segments.map(s => s.quote).join(' … '))
-    original.className = 'follow-source'
-    original.tabIndex = 0
-    fields.prepend(original)
     const prior = el('section')
     prior.className = 'prior-answer'
     const detail = el('details')

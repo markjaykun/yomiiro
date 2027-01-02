@@ -1,7 +1,7 @@
 import { t } from '../copy'
 import { singleKey } from '../access/preferences'
 import { notice } from '../access/reading'
-import { cards, cardState } from '../panel/cards'
+import { cards, cardState, studyActions } from '../panel/cards'
 import { button } from '../panel/ui'
 import { position } from './position'
 import { candidates, pinSelection } from '../reading/anchors'
@@ -18,6 +18,7 @@ export async function annotate(
   layer:ReturnType<typeof textLayer>, mount:HTMLElement, identity:string, page:number, signal:AbortSignal,
   report:(s:string)=>void, enabled:()=>boolean,
 ): Promise<PdfAnnotation> {
+  const study = document.getElementById('study-actions')!
   const capture = document.getElementById('capture')!
   const passages = document.getElementById('passage-cards')!
   const binding = crypto.randomUUID()
@@ -41,6 +42,8 @@ export async function annotate(
   },{signal,mount,failure:t('pdfHighlightNotSaved'),showTitle:true,avoid:document.getElementById('toolbar')!})
   signal.onabort = () => {
     document.querySelector('dialog')?.close()
+    study.hidden = true
+    study.replaceChildren()
     capture.replaceChildren()
     passages.replaceChildren()
     updates.onmessage = null
@@ -134,6 +137,9 @@ export async function annotate(
       undo.type = 'button'
       capture.append(undo)
     }
+    const actions = studyActions(view,report)
+    study.hidden = !actions.childElementCount
+    study.replaceChildren(actions)
     passages.replaceChildren(cards(view,async action => { await save(action) },report,state))
   }
   updates.onmessage = () => {

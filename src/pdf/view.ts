@@ -77,6 +77,7 @@ function updateControls() {
   zoomIn.setAttribute('aria-disabled',String(unavailable || zoomIndex === zoomSteps.length - 1))
   for (const control of [zoomOut,zoomIn,fitWidth]) control.disabled = unavailable
   fitWidth.setAttribute('aria-pressed',String(zoomIndex === fit))
+  document.getElementById('study-actions')!.inert = !!pending
   document.getElementById('capture')!.inert = !!pending
   document.getElementById('passage-cards')!.inert = !!pending
 }

@@ -2,7 +2,7 @@ import { t } from '../copy'
 import { tagEditor } from './tags'
 import type { Action, View } from '../reading/protocol'
 import { tags } from '../reading/library'
-import { cards, cardState, recentAttached } from './cards'
+import { cards, cardState, recentAttached, studyActions } from './cards'
 import { button, el, group, row } from './ui'
 
 const content = document.getElementById('content')!
@@ -111,6 +111,8 @@ function render(view:View,target?:string) {
     t('hidePageHighlights'),() => save({op:'hide',value:!view.hidden}))
   visibility.id = 'highlight-visibility'
   capture.append(palette,row(undo,visibility))
+  const actions = studyActions(view,report)
+  if (actions.childElementCount) capture.append(actions)
   const tools = group(t('pageTools'))
   tools.id = 'page-tools'
   const editor = tagEditor(view,save)
