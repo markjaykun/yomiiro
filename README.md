@@ -28,6 +28,10 @@ New to the workflow? In **Library → Recent**, expand **How to learn with Ask A
 3. Choose **Clipboard only**, ChatGPT, Claude, Gemini, Perplexity or a custom HTTPS homepage. Choose **Set as default on this device** only if you want to remember the destination. Save **Clipboard only** to clear it.
 4. Choose **Preview exact text** and check the prompt. **Copy prompt** copies the text. **Copy and open** also opens the chosen site in a new tab. You decide whether to paste and submit. If copying fails, select the preview and copy it manually.
 
+In the reading panel or PDF reader, **Ask about latest highlight** opens the newest highlight still attached in the current view. Check the quote before continuing.
+
+In **Task shortcuts**, assign the current task to **Alt+Shift+1**, **2** or **3** (Option instead of Alt on Mac). Click the pinned button or use its shortcut while editing. This switches tasks without copying. Choose **Not pinned** to remove the shortcut. You can also opt in to showing the last three templates you copied.
+
 With a checked highlight focused in the library, reading panel or PDF viewer, press **⌘ Enter** (**Ctrl+Enter** on Windows and Linux) to ask about all checked highlights. This opens the editor without copying or sending anything.
 
 Inside **Ask AI**, press **⌘ Enter** (Windows and Linux **Ctrl+Enter**) to preview. From the preview, **⌘ Shift Enter** (**Ctrl+Shift+Enter**) copies without opening a site. Enter adds a line in the question. Escape closes the dialog.
@@ -39,8 +43,8 @@ Filter by collection, tag or document and choose **Ask about matching highlights
 ### Bring answers back to your highlights
 
 1. Choose **Request structured explanations for import** for up to 100 highlights. Preview the text and use **Copy prompt** or **Copy and open** so Yomiiro can match the answers later.
-2. Paste the prompt into your chosen assistant. Copy its JSON response without Markdown fences.
-3. In the library, choose **Import AI response**, paste the JSON and press **⌘ Enter** or **Ctrl+Enter** to review. Compare each answer with the quote, check the ones you want and choose **Save selected explanations**.
+2. Paste the prompt into your chosen assistant. Copy the JSON alone or a single Markdown code block containing it. Leave out any surrounding commentary.
+3. Choose **Import AI response** from the copied preview, reader or library, paste the JSON and press **⌘ Enter** or **Ctrl+Enter** to review. Compare each answer with the quote, check the ones you want and choose **Save selected explanations**. You can also press **⌘ Enter** or **Ctrl+Enter** with an answer checkbox focused to save the checked items.
 
 Unknown references block import. Changed, missing and duplicate items are unavailable. This profile remembers the five most recently copied sessions. Use **Add explanation** for older answers or free-form text.
 
@@ -84,13 +88,15 @@ Start with the [local build and tests](CONTRIBUTING.md), read our [community sta
 
 読書パネル、PDF リーダー、ライブラリで保存済みのハイライトから **AI に質問** を選びます。複数選択もできます。質問やテンプレート、回答言語を指定し、必要な場合だけ段落、タグの学習指示、個別のメモを追加します。
 
+読書パネルや PDF リーダーでは **直近のハイライトについて質問** で現在の表示に対応する最新の引用を確認できます。**タスクのショートカット** で最大3件を固定し、編集中にボタンまたは **Alt+Shift+1〜3**（Mac は Option+Shift+1〜3）で切り替えます。**固定なし** で解除できます。最近コピーしたテンプレートを3件まで表示することもできます。
+
 **自分で質問を書く** で自由に質問できます。テンプレートを切り替えても、閉じるまで下書きは残ります。**⌘ Enter** でプレビュー、プレビューで **⌘ Shift Enter** を押すとサイトを開かずにコピーできます。Windows と Linux では ⌘ の代わりに Ctrl を使います。質問欄では Enter で改行し、Esc で閉じます。
 
 **書き出す文章を確認** で内容を確認します。**プロンプトをコピー** はコピーのみ、**コピーして開く** はコピー後に選んだサイトを新しいタブで開きます。貼り付けと送信は自分で行います。既定のサイトを解除するには **クリップボードのみ** を選び、**この端末の既定にする** を押します。
 
 ライブラリでコレクション、タグ、文書などを絞り込み、該当するハイライトについて質問できます。コレクションには子コレクションも含まれます。文書一覧では個別または選択した文書の該当ハイライトを対象にできます。文書全体や無関係なメモは対象に含まれません。
 
-最大100件のハイライトでは、プレビュー前に **取り込み用の構造化された解説を要求する** を選べます。「プロンプトをコピー」か「コピーして開く」を使います。アシスタントから得た JSON をライブラリの **AI 回答を取り込む** に貼り付け、**⌘ Enter** または **Ctrl+Enter** で引用と回答を確認し、保存する項目だけを選びます。不明な参照は拒否され、変更・削除された箇所や重複する回答は保存できません。直近5回分の参照対応は端末内に保存され、削除できます。バックアップには含まれません。
+最大100件のハイライトでは、プレビュー前に **取り込み用の構造化された解説を要求する** を選べます。「プロンプトをコピー」か「コピーして開く」を使います。回答の JSON だけ、または JSON を含むコードブロック1つをコピーします。コピー後のプレビュー、読書画面、ライブラリの **AI 回答を取り込む** に貼り付け、**⌘ Enter** または **Ctrl+Enter** で引用と回答を確認し、保存する項目だけを選びます。回答のチェックボックスにフォーカスした状態で **⌘ Enter** または **Ctrl+Enter** を押すと選択した項目を保存できます。不明な参照は拒否され、変更・削除された箇所や重複する回答は保存できません。直近5回分の参照対応は端末内に保存され、削除できます。バックアップには含まれません。
 
 ### 解説を保存して学習を続ける
 
