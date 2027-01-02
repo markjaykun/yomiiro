@@ -32,6 +32,18 @@ With a checked highlight focused in the library, reading panel or PDF viewer, pr
 
 Inside **Ask AI**, press **⌘ Enter** (Windows and Linux **Ctrl+Enter**) to preview. From the preview, **⌘ Shift Enter** (**Ctrl+Shift+Enter**) copies without opening a site. Enter adds a line in the question. Escape closes the dialog.
 
+### Ask about several documents
+
+Filter by collection, tag or document and choose **Ask about matching highlights**. Collections include their subcollections. You can also check individual documents and press **⌘ Enter** or **Ctrl+Enter** on a checked document. Only highlights matching your filters are included by default.
+
+### Bring answers back to your highlights
+
+1. Choose **Request structured explanations for import** for up to 100 highlights. Preview the text and use **Copy prompt** or **Copy and open** so Yomiiro can match the answers later.
+2. Paste the prompt into your chosen assistant. Copy its JSON response without Markdown fences.
+3. In the library, choose **Import AI response**, paste the JSON and press **⌘ Enter** or **Ctrl+Enter** to review. Compare each answer with the quote, check the ones you want and choose **Save selected explanations**.
+
+Unknown references block import. Changed, missing and duplicate items are unavailable. This profile remembers the five most recently copied sessions. Use **Add explanation** for older answers or free-form text.
+
 ## Keep an explanation and continue later
 
 1. On a saved passage, choose **Add explanation**. Read the quote, paste or write what helped and optionally add what is still unclear. Choose **Save explanation** or press **⌘ Enter** (**Ctrl+Enter** on Windows and Linux). You can keep more than one explanation. Saving leaves your personal notes and review status alone.
@@ -75,6 +87,10 @@ Start with the [local build and tests](CONTRIBUTING.md), read our [community sta
 **自分で質問を書く** で自由に質問できます。テンプレートを切り替えても、閉じるまで下書きは残ります。**⌘ Enter** でプレビュー、プレビューで **⌘ Shift Enter** を押すとサイトを開かずにコピーできます。Windows と Linux では ⌘ の代わりに Ctrl を使います。質問欄では Enter で改行し、Esc で閉じます。
 
 **書き出す文章を確認** で内容を確認します。**プロンプトをコピー** はコピーのみ、**コピーして開く** はコピー後に選んだサイトを新しいタブで開きます。貼り付けと送信は自分で行います。既定のサイトを解除するには **クリップボードのみ** を選び、**この端末の既定にする** を押します。
+
+ライブラリでコレクション、タグ、文書などを絞り込み、該当するハイライトについて質問できます。コレクションには子コレクションも含まれます。文書一覧では個別または選択した文書の該当ハイライトを対象にできます。文書全体や無関係なメモは対象に含まれません。
+
+最大100件のハイライトでは、プレビュー前に **取り込み用の構造化された解説を要求する** を選べます。「プロンプトをコピー」か「コピーして開く」を使います。アシスタントから得た JSON をライブラリの **AI 回答を取り込む** に貼り付け、**⌘ Enter** または **Ctrl+Enter** で引用と回答を確認し、保存する項目だけを選びます。不明な参照は拒否され、変更・削除された箇所や重複する回答は保存できません。直近5回分の参照対応は端末内に保存され、削除できます。バックアップには含まれません。
 
 ### 解説を保存して学習を続ける
 
