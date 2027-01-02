@@ -70,7 +70,7 @@ export async function read(): Promise<Snapshot> {
 }
 
 export async function replace(expected: string, input: Row[], operation: string = crypto.randomUUID(),
-  resetDevice = false): Promise<string> {
+  resetDevice = false, checkDevice?:(store:IDBObjectStore) => void): Promise<string> {
   const rows = validate(input)
   return transaction(['rows', 'meta', 'device'], 'readwrite', (tx, finish) => {
     const meta = tx.objectStore('meta')
@@ -80,6 +80,7 @@ export async function replace(expected: string, input: Row[], operation: string 
       if ((get.result ?? empty) !== expected) return tx.abort()
       const store = tx.objectStore('rows')
       try {
+        checkDevice?.(tx.objectStore('device'))
         store.clear()
         for (const row of rows) store.add(row)
         const device = tx.objectStore('device')

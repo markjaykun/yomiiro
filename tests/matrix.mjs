@@ -22,7 +22,7 @@ const safety = reading || process.argv.includes('--safety')
 const suites = safety ? ['database', 'access', 'recovery'] : ['browser']
 if (reading) {
   suites.push('surface','inline','reading','repeated','tags','pointer')
-  if (review) suites.push('snapshot','library','manage','disclosure','assistant','learning','journey')
+  if (review) suites.push('snapshot','library','manage','disclosure','assistant','scope','learning','batch','batch-lifecycle','journey')
   if (coverage) suites.push('local-html','embedded','pdf-sandbox','web-pdf','pdf-touch','pdf-view','pdf-reading','cross-source','manual-note')
   if (preview) suites.push('private-preview','restart','learning-restart')
   const hash = createHash('sha256')

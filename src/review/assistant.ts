@@ -2,6 +2,7 @@ import { transaction } from '../library/database'
 import { requireValid } from '../library/records'
 import type { Catalog } from './catalog'
 import { plan } from './export'
+import type { Batch } from './batch'
 
 export const assistants = [
   ['ChatGPT','https://chatgpt.com'],
@@ -46,7 +47,7 @@ export function fresh(revision:string) {
 }
 
 type Question = {
-  prompt:string, language:string, explanationId?:string, paragraph?:boolean, instructions?:boolean, notes?:Set<string>
+  prompt:string, language:string, explanationId?:string, paragraph?:boolean, instructions?:boolean, notes?:Set<string>, batch?:Batch
 }
 
 export function studyPrompt(c:Catalog, ids:Set<string>, question:Question) {
@@ -60,5 +61,6 @@ export function studyPrompt(c:Catalog, ids:Set<string>, question:Question) {
   return plan({...c,entries},ids,[],{
     format:'ai',scope:paragraph ? 'paragraph' : 'quote',radius:0,
     annotations:true,instructions,prompt,language,explanationId:question.explanationId,
+    batch:question.batch && {id:question.batch.id,refs:new Map(question.batch.items.map(i => [i.id,i.ref]))},
   })
 }

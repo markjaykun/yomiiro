@@ -1,5 +1,6 @@
 import { enterKeys, onEnter, shortcut } from './shortcuts'
 import { learningButton } from './learning-ui'
+import { importResponse } from './batch-ui'
 import { ask } from './ask'
 import { t,uiLocale } from '../copy'
 import { meta } from '../reading/edit'
@@ -12,7 +13,7 @@ import { organize } from './organize'
 import { serialize } from '../library/payload'
 import { limit } from '../backup'
 import { read, replace, type Snapshot } from '../library/database'
-import { catalog, type Catalog, type Filter } from './catalog'
+import { catalog, group, type Catalog, type Filter } from './catalog'
 import { clearFilters,kinds,searchLabel,showFilters } from './filters'
 import { dailyReview } from './daily-ui'
 import { byId,button,dialog,el,input,label,line,statusNames,title } from './ui'
@@ -56,12 +57,12 @@ query.id = 'library-search'
 query.oninput = () => { filter.query = query.value; changeFilters() }
 byId('search').append(label(searchLabel,query))
 
-function saveRows(revision:string,rows:Row[]) {
+function saveRows(revision:string,rows:Row[],checkDevice?:(store:IDBObjectStore) => void) {
   if (new TextEncoder().encode(serialize(rows)).length > limit) throw Error()
-  return replace(revision,rows)
+  return replace(revision,rows,undefined,false,checkDevice)
 }
 
-const captureCommit = (before = state):Commit => async (build,onError) => {
+const captureCommit = (before = state):Commit => async (build,onError,checkDevice) => {
   if (saving) return false
   const modalBody = dialog.querySelector('.dialog-body')
   const buttons = dialog.open ? [...dialog.querySelectorAll('button:not(:disabled)')] : []
@@ -69,7 +70,7 @@ const captureCommit = (before = state):Commit => async (build,onError) => {
   dialog.setAttribute('aria-busy','true')
   buttons.forEach(b => { b.setAttribute('aria-disabled','true') })
   try {
-    await saveRows(before.revision,build(before.rows))
+    await saveRows(before.revision,build(before.rows),checkDevice)
     if (dialog.open && modalBody?.isConnected) dialog.close()
     channels.postMessage('changed')
     await load()
@@ -162,7 +163,15 @@ const preview = button(t('reviewExport'),() => {
   if (!loading) disclose(c,{ selected,docs:chosenDocs,notes:chosenNotes,results:resultIds,current:source })
 })
 preview.id = 'export'
-byId('tools').append(create,preview)
+const askMatches = button(t('askMatches'),() => {
+  if (!loading && resultIds.length) ask(c,state.revision,[...resultIds])
+})
+askMatches.id = 'ask-matches'
+const importAI = button(t('importAiResponse'),() => {
+  if (!loading) importResponse(c,captureCommit())
+})
+importAI.id = 'import-ai-response'
+byId('tools').append(create,preview,askMatches,importAI)
 let resultIds:string[] = []
 const review = dailyReview(readLocal,async (revision,rows) => {
   await saveRows(revision,rows)
@@ -199,6 +208,15 @@ function counts(message = '') {
   notice.textContent = [message,t('resultCount',{count:resultCount}),
     t('selectedCount',{count})].filter(Boolean).join(uiLocale() === 'ja' ? ' · ' : ' ')
 }
+function askSelection(ids:Set<string>) {
+  if (loading) return
+  const matchingIds = new Set(resultIds)
+  const marks = ids === chosenDocs
+    ? c.entries.filter(e => ids.has(e.mark.document) && matchingIds.has(e.mark.id)).map(e => e.mark.id)
+    : [...ids]
+  if (marks.length) ask(c,state.revision,marks)
+  else notice.textContent = t('noMatchingHighlightsChangeThe')
+}
 function bulkActions() {
   const docs = route === 'recent' || route === 'docs'
   const ids = docs ? chosenDocs : selected
@@ -207,11 +225,9 @@ function bulkActions() {
     actions.hidden = true
   } else if (actions.hidden) {
     actions.append(...bulk(c,docs,ids,captureCommit()))
-    if (!docs) {
-      const askChecked = button(t('askAi'),() => ask(c,state.revision,ids))
-      shortcut(askChecked)
-      actions.append(askChecked)
-    }
+    const askChecked = button(docs ? t('askCheckedDocuments') : t('askAi'),() => askSelection(ids))
+    shortcut(askChecked)
+    actions.append(askChecked)
     actions.hidden = !actions.childElementCount
   }
 }
@@ -220,8 +236,8 @@ function check(set:Set<string>,id:string,name:string) {
   const box = input('checkbox')
   box.setAttribute('aria-label',name)
   box.checked = set.has(id)
-  if (set === selected) onEnter(box,() => {
-    if (box.checked && !loading && box.isConnected) ask(c,state.revision,selected)
+  if (set === selected || set === chosenDocs) onEnter(box,() => {
+    if (box.checked && !loading && box.isConnected) askSelection(set)
   })
   box.onchange = () => {
     if (box.checked) set.add(id)
@@ -253,6 +269,8 @@ function results(message = '') {
   const { results:marks,sources,documentNotes } = c.search(filter,scope)
   const docs = route === 'recent' || route === 'docs'
   resultIds = marks.map(e => e.mark.id)
+  askMatches.hidden = !resultIds.length
+  askMatches.textContent = t(filter.collections?.length ? 'askCollectionMatches' : 'askMatchesCount',{count:resultIds.length})
   const visible = [new Set(resultIds),new Set(sources.map(d => d.id)),new Set(documentNotes.map(n => n.id))]
   for (const [index,set] of [selected,chosenDocs,chosenNotes].entries())
     for (const id of set) if (!visible[index]!.has(id)) set.delete(id)
@@ -262,6 +280,7 @@ function results(message = '') {
   const commit = captureCommit()
   const cards: (() => HTMLElement)[] = []
   if (docs) {
+    const byDocument = group(marks,e => e.mark.document)
     if (filter.oldest) sources.reverse()
     for (const d of sources) cards.push(() => {
       const card = el('article')
@@ -277,7 +296,11 @@ function results(message = '') {
       }
       const remove = (id:string) => confirm(t('permanentlyRemoveThisSavedData')) &&
         commit(rows => organize(rows,{op:'remove',id}))
+      const docMarks = (byDocument.get(d.id) ?? []).map(e => e.mark.id)
       const controls = line()
+      if (docMarks.length) controls.append(button(t('askDocumentMatches',{count:docMarks.length}),() => {
+        if (!loading) ask(c,state.revision,docMarks)
+      }))
       if (d.link || d.title) controls.append(button(t('forgetTitleUrl'),() =>
         commit(rows => organize(rows,{op:'unlink',id:d.id}))))
       for (const s of c.snapshots.get(d.id) ?? [])

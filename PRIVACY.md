@@ -30,6 +30,10 @@ Review the exact output before copying or downloading. Markdown, study JSON and 
 
 **Ask a follow-up** puts your saved question into an editable draft. Only **Include this explanation** adds the selected answer to the prompt. Ordinary study exports omit these records, even when you include notes.
 
+When you opt into structured explanations, the prompt includes temporary references and a random session ID. Using **Copy prompt** or **Copy and open** saves a local mapping for the five most recently copied sessions, each with up to 100 highlights. It links these references to highlight IDs and digests of the document and selection. These local identifiers stay out of the prompt. Mappings stay outside backups and study exports. They can outlast a deleted passage until replaced or cleared. Choose **Import AI response → Clear import references** to remove all mappings. This leaves saved explanations intact.
+
+Paste a JSON response manually and review the quote and answer together. Only checked answers are saved when you confirm. The extension checks the references but cannot verify the accuracy of the answers.
+
 If you save a default assistant, only its site address is stored as a device preference in this Chrome profile. It stays out of study exports and encrypted backups. Save **Clipboard only** as the default to remove it.
 
 Only backups use password encryption. The live library is readable to someone with sufficient profile access. Under **Local recovery**, use a unique password, keep it separately and avoid synced folders. There is no password reset. Uninstalling may erase your library.
@@ -61,6 +65,8 @@ Delete a passage or document, or use **Erase local data and settings** to clear 
 コピーやダウンロードの前に出力全体を確認してください。Markdown、学習用 JSON、AI 用の指示文は平文です。URL を省いても引用した文章は相手に伝わります。範囲の変更後は、箇所のメモと個別に選んだ文書メモも確認してください。クリップボード履歴、他のアプリ、同期フォルダーにコピーが残る場合があります。外部サービスに渡すかどうかは利用者が決めます。
 
 **AI に質問** のプレビューは端末内で作成します。**コピーして開く** は文章をコピーし、表示された HTTPS サイトを開きます。サイトには通常のアクセスが伝わり、ログイン中のアカウントが認識される場合があります。読み色は質問を URL に含めず、チャットへの入力・送信や回答の読み取りを行いません。貼り付けた時点でサイトが内容を取得・保存できるため、貼り付け先を確認してください。
+
+構造化回答を選び、「プロンプトをコピー」または「コピーして開く」でコピーすると、直近5回分（各最大100件）の一時参照と端末内のハイライト識別子・文書と選択範囲のハッシュの対応を保存します。プロンプトには識別子として一時参照とランダムなセッション識別子のみを含め、参照対応は書き出しやバックアップに含めません。JSON の回答は手動で貼り付け、確認して保存する項目を選びます。内容の正確さはご自身で確認してください。ハイライトの削除後も参照対応は入れ替わるまで残る場合があります。「AI 回答を取り込む」→「取り込み用参照を削除」で全件削除できます。保存済みの解説は残ります。
 
 既定のアシスタントを設定すると、サイトのアドレスだけをこの Chrome プロファイルの端末設定に保存します。学習用の書き出しや暗号化バックアップには含めません。**クリップボードのみ** を既定にすると削除できます。
 

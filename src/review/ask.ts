@@ -3,6 +3,8 @@ import type { Of } from '../reading/edit'
 import { t } from '../copy'
 import { assistants, fresh, homepage, preferredAssistant, rememberAssistant, studyPrompt } from './assistant'
 import type { Catalog } from './catalog'
+import { rememberBatch } from './batch-store'
+import { batchLimit, prepareBatch, type Batch } from './batch'
 import { templates } from './prompts'
 import { button, dialog, dropdown, el, input, label, line, modal } from './ui'
 
@@ -30,6 +32,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
     task.value = drafts.get(template.value) ?? choices[template.selectedIndex]!.instruction
   }
   const own = button(t('ownQuestion'),() => {
+    generation++
     own.hidden = true
     template.value = 'custom'
     task.value = drafts.get('custom') ?? ''
@@ -75,6 +78,10 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
     options.append(label(note.text,check))
   }
   fields.append(options)
+  const structured = input('checkbox')
+  if (!previous && ids.size <= batchLimit) fields.append(label(t('structuredResponse'),structured),
+    el('small',t('structuredHint')))
+  else if (!previous) fields.append(el('small',t('structuredLimit')))
   const destination = dropdown(fields,t('assistant'),[
     ['',t('copyOnly')],...assistants.map(([name,url]) => [url,name]),['custom',t('customSite')],
   ])
@@ -134,6 +141,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
     },true)
   }
   function reset() {
+    generation++
     error.textContent = ''
     summary.hidden = false
     fields.hidden = false
@@ -143,10 +151,13 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
   }
   // A delayed change event can fire on blur when keyboard preview moves focus.
   fields.oninput = () => {
+    generation++
     if (fields.hidden) reset()
     else error.textContent = ''
   }
-  function review() {
+  let generation = 0
+  async function review() {
+    const run = ++generation
     touched = true
     const url = origin()
     if (url === undefined) return invalidSite()
@@ -156,10 +167,14 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
       return
     }
     let result
+    let batch:Batch|undefined
     try {
+      if (structured.checked) batch = await prepareBatch(c,ids)
+      if (run !== generation || !dialog.open || !fields.isConnected || fields.hidden) return
       result = studyPrompt(c,ids,{prompt:task.value,language:language.value,paragraph:context.checked,
-        instructions:instructions.checked,notes,explanationId:include.checked ? previous?.id : undefined})
+        instructions:instructions.checked,notes,explanationId:include.checked ? previous?.id : undefined,batch})
     } catch {
+      if (run !== generation || !fields.isConnected) return
       error.textContent = t('checkLengthOrNarrowThe')
       return
     }
@@ -193,13 +208,17 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
         }
         if (!current()) return
         await navigator.clipboard.writeText(text)
+        if (batch) {
+          try { await rememberBatch(batch,revision) }
+          catch { message.textContent = t('copiedWithoutMapping'); return }
+        }
         if (!current()) return
         message.textContent = t('copiedReview')
         if (launch && url) {
           try { await chrome.tabs.create({url}) }
           catch { message.textContent = t('openFailed') }
         }
-      } catch { message.textContent = t('couldntCopySelectAndCopy') }
+      } catch { message.textContent = t(batch ? 'retryStructuredCopy' : 'couldntCopySelectAndCopy') }
       finally { busy = false }
     }
     const copyOnly = button(t('copyPrompt'),() => copy(false))
