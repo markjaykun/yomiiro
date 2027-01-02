@@ -216,7 +216,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     queue(() => takePdf(pdf.data.id,sender)).then(reply, () => reply(false))
     return true
   }
-  if (sender.id === chrome.runtime.id && sender.url === root + '/library.html' &&
+  if (sender.id === chrome.runtime.id &&
+      (sender.url === root + '/library.html' || sender.url === root + '/library.html#import') &&
       sender.origin === root && sender.tab && !sender.tab.incognito && sender.frameId === 0 &&
       sender.documentLifecycle === 'active') {
     const request = libraryRequest.safeParse(msg)

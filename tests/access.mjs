@@ -25,6 +25,11 @@ for (const granted of [false, true]) {
       ])
       await pdf.waitForURL(root + 'pdf.html')
       await pdf.close()
+      const invalid = await context.newPage()
+      await invalid.goto(root+'library.html#import-extra')
+      assert.equal(await invalid.evaluate(() => chrome.runtime.sendMessage({op:'state'})),undefined)
+      assert.equal(await invalid.locator('dialog[open]').count(),0)
+      await invalid.close()
       console.log('PASS popup layout matrix and PDF opens with one trusted click')
     }
     sink.beginFixtureNavigation()

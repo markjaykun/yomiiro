@@ -8,7 +8,8 @@ import { batchLimit, prepareBatch, type Batch } from './batch'
 import { templates } from './prompts'
 import { button, dialog, dropdown, el, input, label, line, modal } from './ui'
 
-export function ask(c:Catalog, revision:string, selection:Iterable<string>,previous?:Of<'learning'>) {
+export function ask(c:Catalog, revision:string, selection:Iterable<string>,previous?:Of<'learning'>,
+  startImport?:() => void) {
   const ids = new Set(selection)
   const entries = c.entries.filter(e => ids.has(e.mark.id))
   if (!ids.size || entries.length !== ids.size || dialog.open) return
@@ -195,6 +196,12 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
     if (tokens > 8000) preview.append(el('strong',t('largeOutputCheckTheDestination')))
     preview.insertBefore(message,display)
     const current = () => dialog.open && display.isConnected && display.textContent === text
+    const bringBack = button(t('importAiResponse'),async () => {
+      if (!current() || busy) return
+      if (startImport) return startImport()
+      try { await chrome.tabs.create({url:'library.html#import'}) }
+      catch { message.textContent = t('importFromLibrary') }
+    })
     let busy = false
     async function copy(launch:boolean) {
       if (busy || !current()) return
@@ -211,6 +218,7 @@ export function ask(c:Catalog, revision:string, selection:Iterable<string>,previ
         if (batch) {
           try { await rememberBatch(batch,revision) }
           catch { message.textContent = t('copiedWithoutMapping'); return }
+          if (current() && !bringBack.isConnected) preview.insertBefore(bringBack,display)
         }
         if (!current()) return
         message.textContent = t('copiedReview')

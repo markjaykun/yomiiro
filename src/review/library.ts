@@ -163,8 +163,17 @@ const preview = button(t('reviewExport'),() => {
   if (!loading) disclose(c,{ selected,docs:chosenDocs,notes:chosenNotes,results:resultIds,current:source })
 })
 preview.id = 'export'
+function askLibrary(ids:string[]) {
+  if (loading || !ids.length) return
+  ask(c,state.revision,ids,undefined,() => {
+    if (loading) return
+    dialog.close()
+    importAI.focus()
+    importAI.click()
+  })
+}
 const askMatches = button(t('askMatches'),() => {
-  if (!loading && resultIds.length) ask(c,state.revision,[...resultIds])
+  askLibrary(resultIds)
 })
 askMatches.id = 'ask-matches'
 const importAI = button(t('importAiResponse'),() => {
@@ -214,7 +223,7 @@ function askSelection(ids:Set<string>) {
   const marks = ids === chosenDocs
     ? c.entries.filter(e => ids.has(e.mark.document) && matchingIds.has(e.mark.id)).map(e => e.mark.id)
     : [...ids]
-  if (marks.length) ask(c,state.revision,marks)
+  if (marks.length) askLibrary(marks)
   else notice.textContent = t('noMatchingHighlightsChangeThe')
 }
 function bulkActions() {
@@ -299,7 +308,7 @@ function results(message = '') {
       const docMarks = (byDocument.get(d.id) ?? []).map(e => e.mark.id)
       const controls = line()
       if (docMarks.length) controls.append(button(t('askDocumentMatches',{count:docMarks.length}),() => {
-        if (!loading) ask(c,state.revision,docMarks)
+        askLibrary(docMarks)
       }))
       if (d.link || d.title) controls.append(button(t('forgetTitleUrl'),() =>
         commit(rows => organize(rows,{op:'unlink',id:d.id}))))
@@ -333,7 +342,7 @@ function results(message = '') {
         p.className = 'note'
         card.append(p)
       }
-      const controls = line(jump,button(t('askAi'),() => ask(c,state.revision,[mark.id])),
+      const controls = line(jump,button(t('askAi'),() => askLibrary([mark.id])),
         learningButton(mark.id,state.revision,learning.length,counts))
       if (filter.learning === 'open') for (const item of learning) {
         if (!item.question) continue
@@ -425,4 +434,10 @@ byId('warning').textContent = t('libraryStaysInProfile')
 document.title = t('library') + ' · Yomiiro'
 updateView()
 channels.onmessage = load
-void load()
+// Consume this fixed route once. Chrome still reports the original sender
+// URL to the broker, which allows only these two exact library addresses.
+const importing = location.hash === '#import'
+if (importing) history.replaceState(null,'',location.pathname)
+void load().then(() => {
+  if (importing && state && !loading) importAI.click()
+})
